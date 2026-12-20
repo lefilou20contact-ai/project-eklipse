@@ -1,4 +1,4 @@
-name: Build PROJECT: EKLIPSE (Horizon .hmod)
+name: "Build PROJECT: EKLIPSE (Horizon .hmod)"
 
 # Déclenchement manuel uniquement : le premier passage doit valider
 # le pin du build Horizon exact (SDK récupéré par l'outil officiel)
