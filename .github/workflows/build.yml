@@ -28,7 +28,7 @@ jobs:
           validate-wrappers: false
 
       - name: Build with Gradle
-                run: sh gradlew build
+        run: sh gradlew build
 
       - name: Upload mod jar
         uses: actions/upload-artifact@v4
