@@ -1,0 +1,48 @@
+name: Build PROJECT: EKLIPSE (Horizon .hmod)
+
+# Déclenchement manuel uniquement : le premier passage doit valider
+# le pin du build Horizon exact (SDK récupéré par l'outil officiel)
+# avant de brancher ce workflow sur chaque push.
+on:
+  workflow_dispatch:
+
+jobs:
+  build-horizon:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: horizon
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Restore binary assets (base64)
+        working-directory: .
+        run: sh tools/decode-assets.sh
+
+      - name: Set up Rust
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          toolchain: '1.95'
+
+      - name: Install cargo-horizon-mod
+        run: cargo install --locked --git https://github.com/horizon-rust/horizon cargo-horizon-mod
+
+      - name: Fetch the pinned Horizon SDK
+        run: cargo horizon-mod check
+
+      - name: Test the pure game logic
+        run: cargo test
+
+      - name: Build the WebAssembly .hmod
+        run: cargo horizon-mod build --wasm
+
+      - name: Check the .hmod as the registry does
+        run: cargo horizon-mod check target/horizon-mod/project_eklipse.hmod
+
+      - name: Upload .hmod
+        uses: actions/upload-artifact@v4
+        with:
+          name: project-eklipse-hmod
+          path: horizon/target/horizon-mod/project_eklipse.hmod
+          if-no-files-found: error
