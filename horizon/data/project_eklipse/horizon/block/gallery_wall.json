@@ -1,0 +1,7 @@
+{
+  "template": "minecraft:white_concrete",
+  "properties": {
+    "hardness": 2.0,
+    "sounds": "minecraft:stone"
+  }
+}

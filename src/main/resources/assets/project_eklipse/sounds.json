@@ -1,0 +1,26 @@
+{
+  "penguin_call": {
+    "sounds": [
+      "project_eklipse:penguin_call"
+    ],
+    "subtitle": "subtitles.project_eklipse.penguin_call"
+  },
+  "penguin_murmur": {
+    "sounds": [
+      "project_eklipse:penguin_murmur"
+    ],
+    "subtitle": "subtitles.project_eklipse.penguin_murmur"
+  },
+  "muzak_hum": {
+    "sounds": [
+      "project_eklipse:muzak_hum"
+    ],
+    "subtitle": "subtitles.project_eklipse.muzak_hum"
+  },
+  "intercom_chime": {
+    "sounds": [
+      "project_eklipse:intercom_chime"
+    ],
+    "subtitle": "subtitles.project_eklipse.intercom_chime"
+  }
+}

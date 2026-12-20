@@ -1,0 +1,49 @@
+package com.lefilou.projecteklipse.item;
+
+import com.lefilou.projecteklipse.ProjectEklipse;
+import com.lefilou.projecteklipse.world.EclipseCycle;
+import com.lefilou.projecteklipse.world.ReserveDimension;
+import net.minecraft.core.Registry;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.network.chat.Component;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.InteractionHand;
+import net.minecraft.world.InteractionResult;
+import net.minecraft.world.entity.player.Player;
+import net.minecraft.world.item.Item;
+import net.minecraft.world.level.Level;
+
+/**
+ * Objets du mod : l'étiquette de prix (la monnaie de la sortie)
+ * et la carte de fidélité (clic droit : phase d'éclipse + étiquettes).
+ * Aucun ticket : ici, on ne voyage pas, on fait ses courses. Ou on essaie.
+ */
+public final class ModItems {
+	public static final Item PRICE_TAG = Registry.register(
+			BuiltInRegistries.ITEM, ProjectEklipse.id("price_tag"),
+			new Item(new Item.Properties().stacksTo(16)));
+
+	public static final Item LOYALTY_CARD = Registry.register(
+			BuiltInRegistries.ITEM, ProjectEklipse.id("loyalty_card"),
+			new Item(new Item.Properties().stacksTo(1)) {
+				@Override
+				public InteractionResult use(Level level, Player player, InteractionHand hand) {
+					if (!level.isClientSide() && player instanceof ServerPlayer serverPlayer) {
+						serverPlayer.sendSystemMessage(Component.literal(
+								"§bCarte de fidélité — Galerie Éclipse §7| Phase : §e"
+										+ EclipseCycle.phase().label + " §7(~"
+										+ EclipseCycle.secondsLeft() + " s) | Étiquettes : §e"
+										+ ReserveDimension.countTags(serverPlayer) + "/"
+										+ ReserveDimension.TAGS_REQUIRED));
+						return InteractionResult.SUCCESS;
+					}
+					return InteractionResult.PASS;
+				}
+			});
+
+	private ModItems() {
+	}
+
+	public static void register() {
+	}
+}

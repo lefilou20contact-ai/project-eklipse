@@ -1,0 +1,7 @@
+{
+  "template": "minecraft:gold_block",
+  "properties": {
+    "hardness": 0.3,
+    "sounds": "minecraft:gold_block"
+  }
+}

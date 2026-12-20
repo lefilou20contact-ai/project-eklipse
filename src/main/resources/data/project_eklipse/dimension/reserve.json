@@ -1,0 +1,25 @@
+{
+  "type": "project_eklipse:reserve",
+  "generator": {
+    "type": "minecraft:flat",
+    "settings": {
+      "biome": "project_eklipse:reserve",
+      "features": false,
+      "lakes": false,
+      "layers": [
+        {
+          "block": "minecraft:bedrock",
+          "height": 1
+        },
+        {
+          "block": "project_eklipse:cold_floor",
+          "height": 63
+        },
+        {
+          "block": "minecraft:air",
+          "height": 64
+        }
+      ]
+    }
+  }
+}

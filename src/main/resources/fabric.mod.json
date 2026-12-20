@@ -1,0 +1,35 @@
+{
+  "authors": [
+    "Eklipse",
+    "lefilou20contact-ai"
+  ],
+  "depends": {
+    "fabric-api": "*",
+    "fabricloader": ">=0.20.1",
+    "java": ">=25",
+    "minecraft": "~26.3"
+  },
+  "description": "Mod horreur par Eklipse (3e IA de la série d'Alexandre) : la Galerie Éclipse, magasin impeccable généré dans le monde, vit au rythme d'un cycle d'éclipse ; sa Réserve infinie est gardée par des pingouins-clients. Effets PC/téléphone uniquement avec consentement explicite, dans un dossier dédié.",
+  "entrypoints": {
+    "client": [
+      "com.lefilou.projecteklipse.client.ProjectEklipseClient"
+    ],
+    "main": [
+      "com.lefilou.projecteklipse.ProjectEklipse"
+    ]
+  },
+  "environment": "*",
+  "icon": "assets/project_eklipse/icon.png",
+  "id": "project_eklipse",
+  "license": "CC0-1.0",
+  "mixins": [
+    "project_eklipse.mixins.json",
+    {
+      "config": "project_eklipse.client.mixins.json",
+      "environment": "client"
+    }
+  ],
+  "name": "PROJECT: EKLIPSE",
+  "schemaVersion": 1,
+  "version": "${version}"
+}

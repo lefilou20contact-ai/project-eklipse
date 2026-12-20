@@ -1,0 +1,7 @@
+{
+  "template": "minecraft:light_blue_concrete",
+  "properties": {
+    "hardness": 0.8,
+    "sounds": "minecraft:stone"
+  }
+}

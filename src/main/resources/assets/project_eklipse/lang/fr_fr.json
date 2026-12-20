@@ -1,0 +1,19 @@
+{
+  "block.project_eklipse.gallery_wall": "Panneau de la Galerie",
+  "block.project_eklipse.cold_floor": "Carrelage froid",
+  "block.project_eklipse.ceiling_panel": "Dalle de plafond",
+  "block.project_eklipse.eclipse_lamp": "Plafonnier d'éclipse",
+  "block.project_eklipse.aisle_shelf": "Étagère d'allée",
+  "block.project_eklipse.article": "Article étiqueté",
+  "block.project_eklipse.reserve_door": "Porte de la réserve",
+  "block.project_eklipse.checkout_counter": "Comptoir",
+  "block.project_eklipse.service_bell": "Clochette du comptoir",
+  "block.project_eklipse.exit_checkout": "Caisse de sortie",
+  "item.project_eklipse.price_tag": "Étiquette de prix",
+  "item.project_eklipse.loyalty_card": "Carte de fidélité",
+  "entity.project_eklipse.client_penguin": "Pingouin-client",
+  "subtitles.project_eklipse.penguin_call": "Un client hurle son appel caisse",
+  "subtitles.project_eklipse.penguin_murmur": "Un client marmonne",
+  "subtitles.project_eklipse.muzak_hum": "Musique d'ascenseur",
+  "subtitles.project_eklipse.intercom_chime": "Carillon de l'interphone"
+}

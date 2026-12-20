@@ -1,0 +1,112 @@
+package com.lefilou.projecteklipse.horror;
+
+import com.lefilou.projecteklipse.companion.CompanionServer;
+import com.lefilou.projecteklipse.entity.ModEntities;
+import com.lefilou.projecteklipse.sound.ModSounds;
+import com.lefilou.projecteklipse.world.EclipseCycle;
+import com.lefilou.projecteklipse.world.ReserveBuilder;
+import com.lefilou.projecteklipse.world.ReserveDimension;
+import java.util.HashMap;
+import java.util.Map;
+import java.util.UUID;
+import net.minecraft.core.BlockPos;
+import net.minecraft.network.chat.Component;
+import net.minecraft.server.MinecraftServer;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.sounds.SoundSource;
+
+/**
+ * Le régisseur de la Galerie : cycle d'éclipse, génération de la
+ * Réserve autour des joueurs, arrivée des clients, annonces
+ * interphone, et diffusion vers les fichiers dédiés (avec
+ * consentement) et les compagnons appairés.
+ */
+public final class HorrorDirector {
+	private static final Map<UUID, Long> ENTERED_AT = new HashMap<>();
+	private static int tickCounter;
+	private static int penguinsSpawned;
+
+	private HorrorDirector() {
+	}
+
+	public static void register() {
+		ModSounds.register();
+	}
+
+	public static void onEnterReserve(ServerPlayer player) {
+		ENTERED_AT.put(player.getUUID(), player.level().getGameTime());
+		HorrorFiles.onEnterReserve(player.getGameProfile().name());
+		CompanionServer.emit("message", "Tu es entré dans la Réserve.");
+	}
+
+	public static void onExitReserve(ServerPlayer player) {
+		ENTERED_AT.remove(player.getUUID());
+		HorrorFiles.onExitReserve(player.getGameProfile().name());
+		CompanionServer.emit("message", "Tu as payé. Pour cette fois.");
+	}
+
+	/** Un client a hurlé son appel caisse : l'éclipse avance. */
+	public static void onClientCall(ServerPlayer player, ServerLevel level, BlockPos pos) {
+		player.sendSystemMessage(Component.literal(
+				"§b[Interphone] §7Le client " + player.getGameProfile().name()
+						+ " est demandé à la caisse. Immédiatement."));
+		HorrorFiles.onScreamer(player.getGameProfile().name());
+		CompanionServer.emit("screamer", "APPEL CAISSE : " + player.getGameProfile().name());
+		EclipseCycle.advance(level.getServer(),
+				"appel caisse sur " + player.getGameProfile().name());
+	}
+
+	public static void tick(MinecraftServer server) {
+		tickCounter++;
+		EclipseCycle.tick(server);
+		ServerLevel reserve = server.getLevel(ReserveDimension.RESERVE);
+		if (reserve == null) {
+			return;
+		}
+		for (ServerPlayer player : server.getPlayerList().getPlayers()) {
+			if (!ReserveDimension.isReserve(player.level())) {
+				continue;
+			}
+			if (tickCounter % 10 == 0) {
+				ReserveBuilder.ensureAround(reserve,
+						player.blockPosition().getX(), player.blockPosition().getZ(), 1);
+			}
+			long entered = ENTERED_AT.getOrDefault(player.getUUID(), 0L);
+			long inside = reserve.getGameTime() - entered;
+			// Musique d'ascenseur, très basse, légèrement fausse.
+			if (tickCounter % 200 == 0) {
+				reserve.playSound(null, player.blockPosition(),
+						ModSounds.MUZAK_HUM, SoundSource.AMBIENT, 0.25f, 0.94f);
+			}
+			// Les clients arrivent quand l'éclipse n'est plus Claire.
+			if (inside > 600 && tickCounter % 500 == 0 && penguinsSpawned < 12
+					&& EclipseCycle.phase() != EclipseCycle.Phase.CLAIRE
+					&& reserve.getRandom().nextInt(2) == 0) {
+				spawnClientNear(reserve, player);
+			}
+			if (inside > 2400 && tickCounter % 1100 == 0
+					&& reserve.getRandom().nextInt(3) == 0) {
+				player.sendSystemMessage(Component.literal(
+						"§b[Interphone] §7Nous rappelons à " + player.getGameProfile().name()
+								+ " que la Galerie ne ferme jamais."));
+				CompanionServer.emit("message", "La Galerie ne ferme jamais.");
+			}
+		}
+	}
+
+	private static void spawnClientNear(ServerLevel level, ServerPlayer player) {
+		double angle = level.getRandom().nextDouble() * Math.PI * 2;
+		double dist = 20 + level.getRandom().nextInt(10);
+		int x = (int) (player.getX() + Math.cos(angle) * dist);
+		int z = (int) (player.getZ() + Math.sin(angle) * dist);
+		ReserveBuilder.ensureAround(level, x, z, 1);
+		var penguin = ModEntities.CLIENT_PENGUIN.create(level,
+				net.minecraft.world.entity.EntitySpawnReason.EVENT);
+		if (penguin != null) {
+			penguin.setPos(x + 0.5, ReserveDimension.FLOOR_Y + 1, z + 0.5);
+			level.addFreshEntity(penguin);
+			penguinsSpawned++;
+		}
+	}
+}

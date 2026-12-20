@@ -1,0 +1,7 @@
+{
+  "template": "minecraft:yellow_wool",
+  "properties": {
+    "hardness": 0.5,
+    "sounds": "minecraft:wool"
+  }
+}

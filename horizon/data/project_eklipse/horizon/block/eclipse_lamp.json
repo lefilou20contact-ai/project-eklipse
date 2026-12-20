@@ -1,0 +1,8 @@
+{
+  "template": "minecraft:sea_lantern",
+  "properties": {
+    "hardness": 0.4,
+    "sounds": "minecraft:glass",
+    "light": 15
+  }
+}

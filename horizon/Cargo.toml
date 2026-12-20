@@ -1,0 +1,18 @@
+[package]
+name = "project-eklipse-horizon"
+version = "0.2.0"
+edition = "2021"
+license = "MIT"
+description = "PROJECT: EKLIPSE — La Galerie de l'Éclipse (portage Horizon, WebAssembly)"
+
+# L'identité du mod (id + version) vient de horizon-mod.toml, pas d'ici.
+# La dépendance pointe vers le SDK local téléchargé par l'outil officiel
+# dans .horizon/sdk/ (jamais vers les crates du jeu).
+# TODO(build) : lancer `cargo horizon-mod check` dans ce dossier pour
+# récupérer le SDK du build Nightly épinglé et écrire le pin exact sous
+# [package.metadata.horizon] sdk. Aucun pin n'est inventé dans ce dépôt.
+[dependencies]
+horizon-mod-api = { path = ".horizon/sdk/api/crates/horizon-mod-api" }
+
+[lib]
+crate-type = ["cdylib", "rlib"]

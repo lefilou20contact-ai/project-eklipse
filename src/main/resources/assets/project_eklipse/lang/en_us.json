@@ -1,0 +1,19 @@
+{
+  "block.project_eklipse.gallery_wall": "Gallery Panel",
+  "block.project_eklipse.cold_floor": "Cold Tile",
+  "block.project_eklipse.ceiling_panel": "Ceiling Panel",
+  "block.project_eklipse.eclipse_lamp": "Eclipse Ceiling Lamp",
+  "block.project_eklipse.aisle_shelf": "Aisle Shelf",
+  "block.project_eklipse.article": "Tagged Article",
+  "block.project_eklipse.reserve_door": "Stockroom Door",
+  "block.project_eklipse.checkout_counter": "Checkout Counter",
+  "block.project_eklipse.service_bell": "Service Bell",
+  "block.project_eklipse.exit_checkout": "Exit Checkout",
+  "item.project_eklipse.price_tag": "Price Tag",
+  "item.project_eklipse.loyalty_card": "Loyalty Card",
+  "entity.project_eklipse.client_penguin": "Client Penguin",
+  "subtitles.project_eklipse.penguin_call": "A client screams for checkout",
+  "subtitles.project_eklipse.penguin_murmur": "A client mutters",
+  "subtitles.project_eklipse.muzak_hum": "Elevator music",
+  "subtitles.project_eklipse.intercom_chime": "Intercom chime"
+}
