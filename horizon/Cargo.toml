@@ -5,12 +5,18 @@ edition = "2021"
 license = "MIT"
 description = "PROJECT: EKLIPSE — La Galerie de l'Éclipse (portage Horizon, WebAssembly)"
 
+# Mod WebAssembly : pas de table [native] dans horizon-mod.toml, et la
+# table [wasm] est écrite par `cargo horizon-mod build --wasm`.
+# La déclaration de code, avant le premier build, est ce pin SDK :
+# build exact du Nightly Horizon 2026-12-20 (Minecraft 26.3).
+# Sans lui, `cargo horizon-mod check` refuse le projet avec
+# « inconsistent code declaration ([native] or [wasm]) and source ».
+[package.metadata.horizon]
+sdk = "c666da0ce8ba97d5542e9d321d40f9df10455e29"
+
 # L'identité du mod (id + version) vient de horizon-mod.toml, pas d'ici.
 # La dépendance pointe vers le SDK local téléchargé par l'outil officiel
 # dans .horizon/sdk/ (jamais vers les crates du jeu).
-# TODO(build) : lancer `cargo horizon-mod check` dans ce dossier pour
-# récupérer le SDK du build Nightly épinglé et écrire le pin exact sous
-# [package.metadata.horizon] sdk. Aucun pin n'est inventé dans ce dépôt.
 [dependencies]
 horizon-mod-api = { path = ".horizon/sdk/api/crates/horizon-mod-api" }
 

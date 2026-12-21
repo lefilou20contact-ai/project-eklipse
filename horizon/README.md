@@ -59,21 +59,19 @@ cargo test                       # tests de la logique pure
 ```
 
 Le build est épinglé sur un build Horizon exact : le pin vit dans
-`Cargo.toml` sous `[package.metadata.horizon] sdk` et la table
-`[wasm]` du manifeste est écrite par l'outil. **Aucun pin n'est
-inventé dans ce dépôt** : le premier `cargo horizon-mod check` sur
-la machine de build doit le générer, en ciblant le build
-correspondant à Minecraft 26.3 si identifiable. Nuance connue : la
-page d'accueil Horizon parle de Minecraft Java 26.3, le README
-GitHub mentionne aussi 26.4.1 ; le build exact reste à confirmer
-au moment du pin. `cargo horizon-mod update` déplace ensuite le pin
+`Cargo.toml` sous `[package.metadata.horizon] sdk`
+(`c666da0ce8ba97d5542e9d321d40f9df10455e29`, Nightly 2026-12-20,
+Minecraft 26.3) et la table `[wasm]` du manifeste est écrite par
+l'outil au build. Sans ce pin, `cargo horizon-mod check` refuse le
+projet (« inconsistent code declaration ([native] or [wasm]) and
+source ») : c'est l'échec du premier run GitHub Actions du
+21 décembre 2026. `cargo horizon-mod update` déplace ensuite le pin
 en listant ce qu'un build plus récent casse.
 
 Un workflow GitHub Actions manuel est fourni dans
 `.github/workflows/horizon.yml` (déclenchement `workflow_dispatch`
 uniquement) : il installe Rust et l'outil, lance `check`, les tests,
-`build --wasm`, puis publie le `.hmod` en artefact. Il n'a pas
-encore tourné : son premier passage validera le pin et le build.
+`build --wasm`, puis publie le `.hmod` en artefact.
 
 ## Installer dans Horizon Launcher
 

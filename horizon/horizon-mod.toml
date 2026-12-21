@@ -12,7 +12,7 @@ capabilities = ["registries"]
 # La table [wasm] (hash de mod.wasm + version de Rust) est écrite par
 # `cargo horizon-mod build --wasm` : ne jamais l'écrire à la main
 # (doc officielle Horizon, page « The manifest »).
-# Le pin du build Horizon exact vit dans Cargo.toml,
-# sous [package.metadata.horizon] sdk, et doit être généré/rafraîchi
-# par `cargo horizon-mod new --template wasm` ou `cargo horizon-mod check`
-# sur la machine de build : aucun pin n'est inventé ici.
+# Le pin du build Horizon exact vit dans Cargo.toml, sous
+# [package.metadata.horizon] sdk (Nightly 2026-12-20, Minecraft 26.3) :
+# c'est lui qui déclare le code WebAssembly avant le premier build.
+# `cargo horizon-mod update` le déplace vers un build plus récent.

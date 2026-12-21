@@ -54,18 +54,19 @@ pour les mods de code.
 ## Construire et installer
 
 Voir [`horizon/README.md`](../horizon/README.md) : Rust 1.95+,
-`cargo horizon-mod check` (récupère le SDK et le pin du build exact,
-à cibler sur Minecraft 26.3 si identifiable — la page d'accueil
-parle de 26.3, le README GitHub aussi de 26.4.1, incertitude
-documentée), `cargo horizon-mod build --wasm`, puis copier
-`project_eklipse.hmod` dans `horizon-mods/` du dossier de jeu,
-ajouter `mod.project_eklipse:true` dans `horizon-mods.txt`, et
-redémarrer le jeu.
+`cargo horizon-mod check` (récupère le SDK du build épinglé dans
+`horizon/Cargo.toml` sous `[package.metadata.horizon] sdk` :
+Nightly 2026-12-20, Minecraft 26.3), `cargo horizon-mod build
+--wasm`, puis copier `project_eklipse.hmod` dans `horizon-mods/` du
+dossier de jeu, ajouter `mod.project_eklipse:true` dans
+`horizon-mods.txt`, et redémarrer le jeu.
 
-## État réel au 20 décembre 2026
+## État réel au 21 décembre 2026
 
-Structure `.hmod` complète et logique portée avec tests, mais
-**non compilée** dans l'environnement de préparation (ni Rust/cargo
-ni SDK Horizon disponibles) et non testée en jeu. Le workflow
-`.github/workflows/horizon.yml`, en déclenchement manuel, est prêt
-pour la première vérification complète.
+Structure `.hmod` complète et logique portée avec tests, mais non
+testée en jeu. Premier run du workflow manuel
+`.github/workflows/horizon.yml` le 21 décembre 2026 : échec à
+`cargo horizon-mod check`, « inconsistent code declaration
+([native] or [wasm]) and source », parce que le pin SDK manquait
+dans `horizon/Cargo.toml`. Pin ajouté depuis ; le run suivant doit
+valider la compilation complète.
