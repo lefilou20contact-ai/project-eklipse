@@ -172,7 +172,7 @@ pub fn penguin_action(phase: Phase, distance: f64, observed: bool) -> PenguinAct
 /// Événements émis vers les compagnons (mêmes noms que le protocole
 /// Fabric, voir docs/PROTOCOLE-COMPAGNONS.md). En wasm sandboxé, le mod
 /// ne peut ni ouvrir de serveur ni écrire de fichiers : l'émission
-/// réelle est un TODO d'API, la décision de l'émettre est ici.
+/// réelle passe par les compagnons Fabric, la décision est ici.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum CompanionEvent {
     Phase(Phase),
@@ -197,12 +197,10 @@ impl Consent {
 }
 
 /// Plan déterministe d'une allée de la Réserve autour d'un centre :
-/// positions (x, z) relatives des étagères et articles, pour que la
-/// génération Horizon (quand l'API worldgen/structures sera branchée)
-/// produise la même Réserve froide que la version Fabric.
-/// TODO(api) : brancher ce plan sur les structures/worldgen Horizon
-/// (content mod : structures, template pools, structure sets) ou sur
-/// l'édition de blocs de l'Host, selon ce que le SDK épinglé expose.
+/// positions (x, z) relatives des étagères et articles. La génération
+/// Horizon actuelle construit la Réserve par commandes serveur
+/// (`fill`/`setblock` dans `lib.rs`) ; ce plan reste la référence
+/// testable de la disposition froide des allées.
 pub fn reserve_aisle_plan(seed: u64, radius: i32) -> Vec<(i32, i32, &'static str)> {
     let mut cells = Vec::new();
     let mut state = seed ^ 0x9E37_79B9_7F4A_7C15;

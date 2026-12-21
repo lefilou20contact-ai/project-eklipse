@@ -26,7 +26,7 @@ use std::sync::Mutex;
 
 use logic::{CompanionEvent, Consent, EclipseCycle, Phase, TAGS_REQUIRED};
 use mod_api::{
-    BlockPart, Command, CommandSource, DimensionSettings, FlatGenerator, FlatLayer, Flow, Hooks,
+    BlockPart, Command, DimensionSettings, FlatGenerator, FlatLayer, Flow, Hooks,
     InteractionResult, PlayerLoggedInEvent, RegisterCommandsEvent, Registrar, RegistrationContext,
     RunModCommandEvent, ServerHost, ServerTickEvent, ServerTickPhase, Text, UseItemOnEvent,
     UseWithoutItemEvent, FLAT_GENERATOR,
@@ -160,6 +160,7 @@ fn advance_eclipse(host: &mut dyn ServerHost) -> Phase {
 #[derive(Clone, Copy)]
 enum Kind { Bell, Article, Door, Checkout, Counter, Shelf, Lamp }
 
+#[derive(Clone, Copy)]
 struct GalleryBlock(Kind);
 
 impl GalleryBlock {
@@ -329,10 +330,7 @@ impl Hooks for Mod {
         }
         let sub = event.command.literals.get(1).map(String::as_str).unwrap_or("aide").to_owned();
         let arg = event.command.literals.get(2).map(String::as_str).unwrap_or("").to_owned();
-        let player = match event.source {
-            CommandSource::Player { player, .. } => Some(player),
-            _ => None,
-        };
+        let player = event.command.player();
         let name = player.and_then(|p| p.name(&*host));
         let pos = event.command.position;
         match sub.as_str() {
