@@ -245,10 +245,10 @@ impl GalleryBlock {
 #[mod_api::horizon_part]
 impl BlockPart for GalleryBlock {
     fn use_without_item(&self, host: &mut dyn ServerHost, event: &mut UseWithoutItemEvent<'_>) -> Option<InteractionResult> {
-        self.interact(host, event.click)
+        self.interact(host, *event.click)
     }
     fn use_item_on(&self, host: &mut dyn ServerHost, event: &mut UseItemOnEvent<'_>) -> Option<InteractionResult> {
-        self.interact(host, event.click)
+        self.interact(host, *event.click)
     }
 }
 
