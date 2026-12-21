@@ -52,26 +52,31 @@ Prérequis : Rust 1.95 ou plus récent, et l'outil officiel
 
 ```sh
 cd horizon
-cargo horizon-mod check          # récupère le SDK du build épinglé dans .horizon/sdk/
-cargo horizon-mod build --wasm   # écrit target/horizon-mod/project_eklipse.hmod
-cargo horizon-mod check target/horizon-mod/project_eklipse.hmod
+cargo horizon-mod build --wasm   # récupère le SDK épinglé, écrit [wasm] + mod.wasm et le .hmod
 cargo test                       # tests de la logique pure
+cargo horizon-mod check          # après le build seulement (voir ci-dessous)
+cargo horizon-mod check target/horizon-mod/project_eklipse.hmod
 ```
 
 Le build est épinglé sur un build Horizon exact : le pin vit dans
 `Cargo.toml` sous `[package.metadata.horizon] sdk`
 (`c666da0ce8ba97d5542e9d321d40f9df10455e29`, Nightly 2026-12-20,
 Minecraft 26.3) et la table `[wasm]` du manifeste est écrite par
-l'outil au build. Sans ce pin, `cargo horizon-mod check` refuse le
-projet (« inconsistent code declaration ([native] or [wasm]) and
-source ») : c'est l'échec du premier run GitHub Actions du
-21 décembre 2026. `cargo horizon-mod update` déplace ensuite le pin
+l'outil au build. Attention à l'ordre des commandes : `cargo horizon-mod check` dans
+le dossier lit le package et refuse un projet avec `Cargo.toml` +
+`src/` mais sans table `[wasm]` ni `mod.wasm` (« inconsistent code
+declaration ([native] or [wasm]) and source », condition lue dans
+`crates/horizon-mod-package/src/manifest.rs` : `has_cargo`/`src`
+doivent correspondre à une déclaration `[native]` ou `[wasm]`).
+C'est `build --wasm` qui écrit `[wasm]` et `mod.wasm` : il doit donc
+passer AVANT `check`. C'était l'échec des deux premiers runs GitHub
+Actions du 21 décembre 2026 (le workflow lançait `check` d'abord). `cargo horizon-mod update` déplace ensuite le pin
 en listant ce qu'un build plus récent casse.
 
 Un workflow GitHub Actions manuel est fourni dans
 `.github/workflows/horizon.yml` (déclenchement `workflow_dispatch`
-uniquement) : il installe Rust et l'outil, lance `check`, les tests,
-`build --wasm`, puis publie le `.hmod` en artefact.
+uniquement) : il installe Rust et l'outil, lance `build --wasm`, les tests,
+`check`, puis publie le `.hmod` en artefact.
 
 ## Installer dans Horizon Launcher
 
