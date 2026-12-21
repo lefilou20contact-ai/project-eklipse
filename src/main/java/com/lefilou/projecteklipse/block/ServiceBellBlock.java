@@ -30,6 +30,12 @@ public class ServiceBellBlock extends Block {
 				&& player instanceof ServerPlayer serverPlayer) {
 			serverLevel.playSound(null, pos, ModSounds.INTERCOM_CHIME,
 					SoundSource.BLOCKS, 1.0f, 1.6f);
+			if (player.isShiftKeyDown()) {
+				serverPlayer.sendSystemMessage(Component.literal(
+						"§7Ding-ding. On ne sonne pas deux fois à la Galerie."));
+				serverLevel.playSound(null, pos, ModSounds.PENGUIN_CALL, SoundSource.HOSTILE, 1.2f, 0.7f);
+				return InteractionResult.SUCCESS;
+			}
 			serverPlayer.sendSystemMessage(Component.literal(
 					"§7Ding. Quelque part, un client lève la tête."));
 			EclipseCycle.advance(serverLevel.getServer(),

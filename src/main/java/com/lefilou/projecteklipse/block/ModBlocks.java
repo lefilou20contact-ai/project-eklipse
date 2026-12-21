@@ -34,7 +34,7 @@ public final class ModBlocks {
 					.lightLevel(state -> state.getValue(EclipseLampBlock.LIT) ? 15 : 1)
 					.sound(SoundType.GLASS)));
 	public static final Block AISLE_SHELF = register("aisle_shelf",
-			new Block(BlockBehaviour.Properties.of()
+			new AisleShelfBlock(BlockBehaviour.Properties.of()
 					.mapColor(MapColor.COLOR_BLUE)
 					.strength(1.5f)
 					.sound(SoundType.METAL)));
@@ -50,7 +50,7 @@ public final class ModBlocks {
 					.noLootTable()
 					.sound(SoundType.METAL)));
 	public static final Block CHECKOUT_COUNTER = register("checkout_counter",
-			new Block(BlockBehaviour.Properties.of()
+			new CheckoutCounterBlock(BlockBehaviour.Properties.of()
 					.mapColor(MapColor.COLOR_GRAY)
 					.strength(1.5f)
 					.sound(SoundType.METAL)));

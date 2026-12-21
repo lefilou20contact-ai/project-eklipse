@@ -1,6 +1,6 @@
 # PROJECT: EKLIPSE — version Horizon
 
-Portage Horizon de « La Galerie de l'Éclipse » (v0.2.0), le mod
+Portage Horizon de « La Galerie de l'Éclipse » (v0.4.0), le mod
 horreur d'Eklipse. Code, textures et sons originaux ; aucun dépôt
 repris de Mistral ou de ChatGPT.
 
@@ -26,24 +26,18 @@ archive `.hmod` (zip) avec un manifeste `horizon-mod.toml`, des
   avec la règle du mod : rien sans consentement, jamais d'accès
   silencieux. Un mod natif, non sandboxé, a été écarté pour cette
   raison.
-- Branché sur l'API documentée : accueil interphone à la connexion
-  (`player_logged_in`) et cycle d'éclipse 3 phases piloté par
-  `server_tick` (Claire 3600 / Partielle 2400 / Totale 1800 ticks).
-- Logique pure testable dans `src/logic.rs` : phases, règles
-  porte/caisse/étiquettes, décisions des pingouins-clients,
-  consentement compagnons, plan déterministe des allées de la
-  Réserve, avec tests unitaires.
-- **TODO explicites** (signatures à vérifier dans le SDK épinglé,
-  aucune API inventée) : commandes `/eklipse …`, clics
-  clochette/article/porte/caisse, entité pingouin-client, génération
-  de la Galerie et de la Réserve, diffusion des annonces et sons,
-  émission réelle des événements compagnons. En wasm sandboxé, pas
-  de serveur local ni d'écriture de fichiers : multi-écran,
-  téléphone et dossier dédié restent du ressort des programmes
-  compagnons opt-in de la version Fabric.
-- Les JSON de dimension copiés dans `data/` sont **à valider** :
-  Horizon ne charge peut-être pas de dimensions custom depuis un
-  content mod.
+- Branché sur l'API Horizon : dimension Réserve enregistrée en code
+  (`register_dimension`, générateur plat — les anciens JSON datapack
+  copiés de Fabric faisaient échouer la création de monde,
+  « invalid world generation field: type », ils ont été retirés),
+  cycle d'éclipse, commandes `/eklipse …`, clics
+  clochette/article/porte/caisse/comptoir/étagère/plafonnier,
+  génération Galerie (`/eklipse galerie`) et Réserve, pingouin-client
+  déclaratif, annonces interphone.
+- Limites honnêtes : `EntityPart` (IA observatrice custom) est natif
+  uniquement, absent en wasm ; en wasm sandboxé, pas de serveur local
+  ni d'écriture de fichiers, compagnons et dossier dédié restent ceux
+  de la version Fabric, avec consentement.
 
 ## Construire le `.hmod`
 
@@ -73,7 +67,7 @@ passer AVANT `check`. C'était l'échec des deux premiers runs GitHub
 Actions du 21 décembre 2026 (le workflow lançait `check` d'abord). `cargo horizon-mod update` déplace ensuite le pin
 en listant ce qu'un build plus récent casse.
 
-Un workflow GitHub Actions manuel est fourni dans
+Un workflow GitHub Actions automatique est fourni dans
 `.github/workflows/horizon.yml` (déclenchement `workflow_dispatch`
 uniquement) : il installe Rust et l'outil, lance `build --wasm`, les tests,
 `check`, puis publie le `.hmod` en artefact.
@@ -93,9 +87,6 @@ uniquement) : il installe Rust et l'outil, lance `build --wasm`, les tests,
 
 - ✅ Structure `.hmod` complète : manifeste, contenu, assets, code.
 - ✅ Logique de jeu portée en Rust pur avec tests.
-- ⚠️ **Non compilé ici** : ni Rust/cargo ni le SDK Horizon n'étaient
-  disponibles dans l'environnement de préparation ; `cargo check`,
-  `cargo test` et `build --wasm` restent à lancer (localement ou via
-  le workflow manuel). Le code n'utilise que les hooks et types
-  lus dans la documentation officielle et la rustdoc `mod_api`.
-- ⚠️ Non testé en jeu dans Horizon.
+- ✅ Compilé en GitHub Actions à chaque push (build wasm, tests,
+  checks, artefact `.hmod` publié).
+- ⚠️ Gameplay Horizon à retester en jeu après le correctif dimension.

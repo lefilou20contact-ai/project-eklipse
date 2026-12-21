@@ -1,5 +1,27 @@
 # Changelog
 
+## v0.4.0 — Tout le gameplay, partout (21 décembre 2026)
+
+- **Correctif Horizon prioritaire** : la création de monde plantait
+  (« Failed to access world — invalid world generation field: type »).
+  Cause : les JSON de dimension copiés de Fabric
+  (`data/project_eklipse/dimension|dimension_type|worldgen`) — Horizon
+  n'enregistre pas une dimension comme ça. Retirés ; la Réserve est
+  désormais enregistrée en code (`register_dimension`, générateur plat).
+- **Horizon, gameplay branché** : commandes `/eklipse`
+  (aide/phase/magasin/galerie/reserve/clients/carte/consentement/
+  compagnons), clics clochette/article/porte/caisse/comptoir/étagère/
+  plafonnier, génération de la Galerie (`/eklipse galerie`) et de la
+  Réserve (allées, articles, caisse, clients), pingouin-client
+  déclaratif (template wandering_trader), annonces interphone diffusées.
+  Limite : l'IA observatrice custom (`EntityPart`) est native
+  uniquement, absente en wasm.
+- **Fabric, plus d'interactions** : comptoir et étagères fouillables,
+  plafonnier tactile, article lisible accroupi, clochette sonnée deux
+  fois, carte de fidélité-boussole accroupi, pingouin qui lâche une
+  étiquette à sa mort, commandes `/eklipse aide|galerie|reserve|clients`,
+  interphone et musique d'ascenseur dans la Galerie, murmures en Réserve.
+
 ## v0.3.0 — Le menu de la Galerie (21 décembre 2026)
 
 - Interface propre au mod, comme demandé dans le prompt d'origine

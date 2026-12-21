@@ -66,6 +66,18 @@ public final class HorrorDirector {
 		}
 		for (ServerPlayer player : server.getPlayerList().getPlayers()) {
 			if (!ReserveDimension.isReserve(player.level())) {
+				// Dans la Galerie : musique d'ascenseur et interphone, de loin en loin.
+				var origin = com.lefilou.projecteklipse.world.StoreGenerator.storeOrigin();
+				if (origin != null && tickCounter % 600 == 0
+						&& player.blockPosition().distSqr(origin) < 900) {
+					player.level().playSound(null, player.blockPosition(),
+							ModSounds.MUZAK_HUM, SoundSource.AMBIENT, 0.3f, 1.0f);
+					if (server.overworld().getRandom().nextInt(3) == 0) {
+						player.sendSystemMessage(Component.literal(
+								"§b[Interphone] §7Le client " + player.getGameProfile().name()
+										+ " est prié de ne pas fixer les mannequins."));
+					}
+				}
 				continue;
 			}
 			if (tickCounter % 10 == 0) {
@@ -84,6 +96,18 @@ public final class HorrorDirector {
 					&& EclipseCycle.phase() != EclipseCycle.Phase.CLAIRE
 					&& reserve.getRandom().nextInt(2) == 0) {
 				spawnClientNear(reserve, player);
+			}
+			if (inside > 1200 && tickCounter % 900 == 0
+					&& reserve.getRandom().nextInt(2) == 0) {
+				String[] whispers = {
+						"§8[Interphone] §7Votre carte de fidélité a été lue. Par quelqu'un d'autre.",
+						"§8[Interphone] §7Promotion du jour : une étiquette offerte. Introuvable.",
+						"§8[Interphone] §7Les clients vous remercient de ne pas courir.",
+						"§8[Interphone] §7Fermeture dans : jamais."};
+				player.sendSystemMessage(Component.literal(
+						whispers[reserve.getRandom().nextInt(whispers.length)]));
+				reserve.playSound(null, player.blockPosition(),
+						ModSounds.PENGUIN_MURMUR, SoundSource.HOSTILE, 0.6f, 0.7f);
 			}
 			if (inside > 2400 && tickCounter % 1100 == 0
 					&& reserve.getRandom().nextInt(3) == 0) {

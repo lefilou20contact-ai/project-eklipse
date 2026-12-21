@@ -4,6 +4,9 @@ import com.lefilou.projecteklipse.companion.CompanionServer;
 import com.lefilou.projecteklipse.horror.EklipseConfig;
 import com.lefilou.projecteklipse.horror.HorrorFiles;
 import com.lefilou.projecteklipse.item.ModItems;
+import com.lefilou.projecteklipse.entity.ModEntities;
+import com.lefilou.projecteklipse.world.EclipseCycle;
+import com.lefilou.projecteklipse.world.ReserveDimension;
 import com.lefilou.projecteklipse.world.StoreGenerator;
 import com.mojang.brigadier.Command;
 import net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback;
@@ -85,6 +88,51 @@ public final class EklipseCommands {
 										+ " §7— encore ~"
 										+ com.lefilou.projecteklipse.world.EclipseCycle.secondsLeft()
 										+ " s. La porte de la réserve ne s'ouvre qu'en phase Totale."), false);
+						return Command.SINGLE_SUCCESS;
+					}))
+					.then(Commands.literal("aide").executes(ctx -> {
+						ctx.getSource().sendSuccess(() -> Component.literal(
+								"§bPROJECT: EKLIPSE §7— /eklipse phase|magasin|carte|galerie|reserve|clients|consentement|compagnons. "
+										+ "Clic droit : clochette, comptoir, étagères, articles, plafonniers, porte, caisse. "
+										+ "Accroupi + clic droit : lire, demander, sonner deux fois (à vos risques)."), false);
+						return Command.SINGLE_SUCCESS;
+					}))
+					.then(Commands.literal("galerie").executes(ctx -> {
+						ServerPlayer player = ctx.getSource().getPlayerOrException();
+						var origin = StoreGenerator.storeOrigin();
+						if (origin == null) {
+							ctx.getSource().sendFailure(Component.literal("§7La Galerie n'a pas encore ouvert..."));
+							return 0;
+						}
+						player.teleportTo(origin.getX() + 10.5, origin.getY() + 1, origin.getZ() + 1.5);
+						ctx.getSource().sendSuccess(() -> Component.literal(
+								"§bBienvenue à la Galerie Éclipse. §7Ouverte 24h/24. Pour toujours."), false);
+						return Command.SINGLE_SUCCESS;
+					}))
+					.then(Commands.literal("reserve").executes(ctx -> {
+						ServerPlayer player = ctx.getSource().getPlayerOrException();
+						ReserveDimension.enter(player, ctx.getSource().getLevel());
+						return Command.SINGLE_SUCCESS;
+					}))
+					.then(Commands.literal("clients").executes(ctx -> {
+						ServerPlayer player = ctx.getSource().getPlayerOrException();
+						var level = ctx.getSource().getLevel();
+						int spawned = 0;
+						for (int i = 0; i < 3; i++) {
+							var penguin = ModEntities.CLIENT_PENGUIN.create(level,
+									net.minecraft.world.entity.EntitySpawnReason.EVENT);
+							if (penguin != null) {
+								penguin.setPos(player.getX() + (i - 1) * 4.0, player.getY(), player.getZ() + 6.0);
+								level.addFreshEntity(penguin);
+								spawned++;
+							}
+						}
+						int count = spawned;
+						ctx.getSource().sendSuccess(() -> Component.literal(
+								"§7" + count + " client(s) sont entrés. Phase " + EclipseCycle.phase().label
+										+ " : " + (EclipseCycle.phase() == EclipseCycle.Phase.CLAIRE
+												? "ils font semblant d'être des mannequins."
+												: "ne les fixez pas. Ne les ignorez pas non plus.")), false);
 						return Command.SINGLE_SUCCESS;
 					}))
 					.then(Commands.literal("magasin").executes(ctx -> {

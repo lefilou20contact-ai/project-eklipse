@@ -3,6 +3,7 @@ package com.lefilou.projecteklipse.item;
 import com.lefilou.projecteklipse.ProjectEklipse;
 import com.lefilou.projecteklipse.world.EclipseCycle;
 import com.lefilou.projecteklipse.world.ReserveDimension;
+import com.lefilou.projecteklipse.world.StoreGenerator;
 import net.minecraft.core.Registry;
 import net.minecraft.core.registries.BuiltInRegistries;
 import net.minecraft.network.chat.Component;
@@ -29,6 +30,15 @@ public final class ModItems {
 				@Override
 				public InteractionResult use(Level level, Player player, InteractionHand hand) {
 					if (!level.isClientSide() && player instanceof ServerPlayer serverPlayer) {
+						if (player.isShiftKeyDown()) {
+							var origin = StoreGenerator.storeOrigin();
+							serverPlayer.sendSystemMessage(Component.literal(
+									ReserveDimension.isReserve(level)
+											? "§bCarte de fidélité §7| Caisse de sortie : près de l'arrivée (8, 3). Les allées, elles, n'ont pas de fin."
+											: origin == null ? "§bCarte de fidélité §7| La Galerie n'a pas encore ouvert."
+											: "§bCarte de fidélité §7| Galerie Éclipse : " + origin.getX() + ", " + origin.getY() + ", " + origin.getZ()));
+							return InteractionResult.SUCCESS;
+						}
 						serverPlayer.sendSystemMessage(Component.literal(
 								"§bCarte de fidélité — Galerie Éclipse §7| Phase : §e"
 										+ EclipseCycle.phase().label + " §7(~"

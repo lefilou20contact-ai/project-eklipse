@@ -18,7 +18,7 @@ Eklipse à partir du prompt d'Alexandre (Backrooms, magasin généré,
 pingouins, effets PC/téléphone). Seule la toolchain Fabric standard
 est commune, comme pour tout mod Fabric.
 
-## Le concept (v0.3.0)
+## Le concept (v0.4.0)
 
 La **Galerie Éclipse** n'est pas un magasin abandonné : c'est un
 magasin impeccable, éclairé, **ouvert 24h/24**, généré dans ton monde
@@ -121,10 +121,11 @@ Protocole : [docs/PROTOCOLE-COMPAGNONS.md](docs/PROTOCOLE-COMPAGNONS.md)
    [run Horizon](https://github.com/lefilou20contact-ai/project-eklipse/actions/workflows/horizon.yml).
 2. Copie le `.hmod` dans le dossier des mods de ton instance
    Horizon, active-le, puis redémarre l'instance.
-3. Attention : la version Horizon compile et charge son contenu,
-   mais le gameplay interactif (commandes, clics, pingouin-client,
-   génération) est encore en TODO. La version Fabric est la
-   référence jouable.
+3. En jeu : `/eklipse galerie` construit le magasin devant toi,
+   `/eklipse aide` liste les commandes. Clics, porte, Réserve,
+   étiquettes et caisse fonctionnent comme en Fabric ; seule l'IA
+   observatrice des pingouins reste propre à Fabric (l'API Horizon
+   wasm ne permet pas de goals custom).
 
 ## Technique
 
@@ -137,22 +138,23 @@ Protocole : [docs/PROTOCOLE-COMPAGNONS.md](docs/PROTOCOLE-COMPAGNONS.md)
   pas. Build : `cargo horizon-mod build --wasm` dans `horizon/`
   (voir [docs/HORIZON-LAUNCHER.md](docs/HORIZON-LAUNCHER.md))
 - GitHub Actions compile et publie le jar Fabric en artefact à
-  chaque push ; le `.hmod` Horizon a son workflow manuel
-  (`.github/workflows/horizon.yml`)
+  chaque push ; le `.hmod` Horizon se compile aussi à chaque push
+  (`.github/workflows/horizon.yml`, automatique à chaque push)
 
 ## État
 
-v0.2.0 — **les deux versions compilent en GitHub Actions** :
+v0.4.0 — **les deux versions compilent en GitHub Actions** :
 jar Fabric publié en artefact à chaque push, `.hmod` Horizon
-publié par son workflow manuel (build WebAssembly, tests de la
+publié à chaque push (build WebAssembly, tests de la
 logique pure et vérifications de l'outil officiel au vert).
 Reste le test en jeu par Alexandre : génération de la Galerie,
 phases, porte, Réserve, clients, caisse, compagnons. Modèle 3D
 du pingouin : silhouette texturée en v0.2.
 
 Version Horizon (`horizon/`) : contenu et logique Rust portés
-avec tests, compilation validée ; gameplay interactif encore en
-TODO (commandes, clics, entité pingouin, génération). Détails
+avec tests, compilation validée ; gameplay interactif branché
+(commandes, clics, entité pingouin, génération Galerie/Réserve).
+Détails
 dans [horizon/README.md](horizon/README.md) et
 [docs/HORIZON-LAUNCHER.md](docs/HORIZON-LAUNCHER.md).
 

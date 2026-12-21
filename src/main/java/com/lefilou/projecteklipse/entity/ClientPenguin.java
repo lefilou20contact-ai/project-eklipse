@@ -1,6 +1,7 @@
 package com.lefilou.projecteklipse.entity;
 
 import com.lefilou.projecteklipse.horror.HorrorDirector;
+import com.lefilou.projecteklipse.item.ModItems;
 import com.lefilou.projecteklipse.sound.ModSounds;
 import com.lefilou.projecteklipse.world.EclipseCycle;
 import net.minecraft.server.level.ServerLevel;
@@ -105,6 +106,16 @@ public class ClientPenguin extends Monster {
 		Vec3 toPenguin = position().add(0, 0.8, 0)
 				.subtract(player.getEyePosition()).normalize();
 		return look.dot(toPenguin) > 0.92 && player.hasLineOfSight(this);
+	}
+
+	@Override
+	public void die(DamageSource source) {
+		if (!level().isClientSide() && !statue) {
+			var tag = new net.minecraft.world.entity.item.ItemEntity(level(), getX(), getY() + 0.5, getZ(),
+					new net.minecraft.world.item.ItemStack(ModItems.PRICE_TAG));
+			level().addFreshEntity(tag);
+		}
+		super.die(source);
 	}
 
 	@Override

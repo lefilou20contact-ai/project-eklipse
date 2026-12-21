@@ -1,6 +1,9 @@
 package com.lefilou.projecteklipse.block;
 
 import com.lefilou.projecteklipse.item.ModItems;
+import com.lefilou.projecteklipse.sound.ModSounds;
+import net.minecraft.server.level.ServerLevel;
+import net.minecraft.sounds.SoundSource;
 import com.lefilou.projecteklipse.world.ReserveDimension;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
@@ -27,7 +30,19 @@ public class ArticleBlock extends Block {
 	protected InteractionResult useWithoutItem(BlockState state, Level level, BlockPos pos,
 			Player player, BlockHitResult hit) {
 		if (!level.isClientSide() && player instanceof ServerPlayer serverPlayer) {
+			if (player.isShiftKeyDown()) {
+				String[] labels = {"§7Étiquette : « CLIENT — 1 pièce. Ne pas regarder. »",
+						"§7Étiquette : « SORTIE — prix : cinq. »",
+						"§7Étiquette : « ÉCLIPSE — ne pas sonner deux fois. »",
+						"§7Étiquette : le prix est ton nom, écrit à l'envers."};
+				serverPlayer.sendSystemMessage(Component.literal(
+						labels[Math.floorMod(pos.hashCode(), labels.length)]));
+				return InteractionResult.SUCCESS;
+			}
 			serverPlayer.getInventory().add(new ItemStack(ModItems.PRICE_TAG));
+			if (level instanceof ServerLevel serverLevel) {
+				serverLevel.playSound(null, pos, ModSounds.PENGUIN_MURMUR, SoundSource.HOSTILE, 0.7f, 1.1f);
+			}
 			level.setBlock(pos, ModBlocks.AISLE_SHELF.defaultBlockState(), Block.UPDATE_ALL);
 			int tags = ReserveDimension.countTags(serverPlayer);
 			serverPlayer.sendSystemMessage(Component.literal(
