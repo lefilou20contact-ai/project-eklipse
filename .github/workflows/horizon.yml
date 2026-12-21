@@ -28,14 +28,19 @@ jobs:
       - name: Install cargo-horizon-mod
         run: cargo install --locked --git https://github.com/horizon-rust/horizon cargo-horizon-mod
 
-      - name: Fetch the pinned Horizon SDK
-        run: cargo horizon-mod check
+      # build --wasm AVANT check : check lit le package (Package::read),
+      # qui refuse un dossier avec Cargo.toml + src/ mais sans table
+      # [wasm] ni mod.wasm (« inconsistent code declaration »).
+      # build --wasm récupère le SDK épinglé, compile, puis écrit
+      # [wasm] + mod.wasm ; check passe ensuite.
+      - name: Build the WebAssembly .hmod (fetches the pinned SDK)
+        run: cargo horizon-mod build --wasm
 
       - name: Test the pure game logic
         run: cargo test
 
-      - name: Build the WebAssembly .hmod
-        run: cargo horizon-mod build --wasm
+      - name: Check the mod folder
+        run: cargo horizon-mod check
 
       - name: Check the .hmod as the registry does
         run: cargo horizon-mod check target/horizon-mod/project_eklipse.hmod
