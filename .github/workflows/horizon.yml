@@ -4,6 +4,8 @@ name: "Build PROJECT: EKLIPSE (Horizon .hmod)"
 # le pin du build Horizon exact (SDK récupéré par l'outil officiel)
 # avant de brancher ce workflow sur chaque push.
 on:
+  push:
+    branches: [ main ]
   workflow_dispatch:
 
 jobs:
