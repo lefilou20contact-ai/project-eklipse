@@ -1,0 +1,113 @@
+package com.lefilou.projecteklipse.client;
+
+import com.lefilou.projecteklipse.ProjectEklipse;
+import net.fabricmc.fabric.api.client.screen.v1.ScreenEvents;
+import net.minecraft.client.Minecraft;
+import net.minecraft.client.gui.GuiGraphicsExtractor;
+import net.minecraft.client.gui.screens.PauseScreen;
+import net.minecraft.client.gui.screens.TitleScreen;
+import net.minecraft.network.chat.Component;
+import net.minecraft.resources.Identifier;
+
+/**
+ * Interface propre au mod, comme demandé dans le prompt d'origine
+ * (« le jeu aura sa propre interface : logo, texture, son, etc. »).
+ *
+ * Écran titre et écran de pause : fond « Galerie Éclipse »
+ * (allée froide, éclipse dorée, pingouins-clients en silhouette),
+ * logo PROJECT: EKLIPSE, accroche traduite et barres glitch animées.
+ * On passe par les événements d'écran Fabric plutôt que par un mixin :
+ * le menu vanilla reste intact et utilisable, on habille seulement
+ * son fond et son premier plan.
+ */
+public final class EclipseMenu {
+	private static final Identifier BACKGROUND =
+			ProjectEklipse.id("textures/gui/menu_background.png");
+	private static final Identifier LOGO =
+			ProjectEklipse.id("textures/gui/logo.png");
+
+	private static final int GOLD = 0xFFE8C46A;
+	private static final int ICE = 0xFFBFD9E8;
+	private static final int VEIL = 0x66050810;
+
+	private EclipseMenu() {
+	}
+
+	public static void register() {
+		ScreenEvents.AFTER_INIT.register((client, screen, width, height) -> {
+			if (screen instanceof TitleScreen) {
+				ScreenEvents.afterBackground(screen).register(
+						(s, graphics, mouseX, mouseY, tick) -> drawBackground(graphics));
+				ScreenEvents.afterForeground(screen).register(
+						(s, graphics, mouseX, mouseY, tick) -> drawTitleForeground(client, graphics));
+			} else if (screen instanceof PauseScreen) {
+				ScreenEvents.afterBackground(screen).register(
+						(s, graphics, mouseX, mouseY, tick) -> drawPauseBackground(graphics));
+				ScreenEvents.afterForeground(screen).register(
+						(s, graphics, mouseX, mouseY, tick) -> drawPauseForeground(client, graphics));
+			}
+		});
+	}
+
+	/** Fond de l'écran titre : la Galerie, voile sombre, glitch animé. */
+	private static void drawBackground(GuiGraphicsExtractor graphics) {
+		int w = graphics.guiWidth();
+		int h = graphics.guiHeight();
+		graphics.blit(BACKGROUND, 0, 0, w, h, 0.0f, 0.0f, 1.0f, 1.0f);
+		graphics.fill(0, 0, w, h, VEIL);
+		drawGlitchBars(graphics, w, h);
+	}
+
+	/** Pause : même identité, plus discrète, le jeu reste visible. */
+	private static void drawPauseBackground(GuiGraphicsExtractor graphics) {
+		int w = graphics.guiWidth();
+		int h = graphics.guiHeight();
+		graphics.fillGradient(0, 0, w, h, 0xB0050810, 0xB010243A);
+		drawGlitchBars(graphics, w, h);
+	}
+
+	/** Logo en haut à gauche, accroche et version en bas. */
+	private static void drawTitleForeground(Minecraft client, GuiGraphicsExtractor graphics) {
+		int w = graphics.guiWidth();
+		int h = graphics.guiHeight();
+		// Logo 512x256 affiché en 160x80, coin haut-gauche.
+		graphics.blit(LOGO, 8, 6, 160, 80, 0.0f, 0.0f, 1.0f, 1.0f);
+		graphics.text(client.font,
+				Component.translatable("menu.project_eklipse.tagline"),
+				12, h - 24, GOLD, true);
+		String version = "PROJECT: EKLIPSE v0.3.0";
+		graphics.text(client.font, Component.literal(version),
+				w - client.font.width(version) - 8, h - 24, ICE, true);
+	}
+
+	private static void drawPauseForeground(Minecraft client, GuiGraphicsExtractor graphics) {
+		int w = graphics.guiWidth();
+		graphics.blit(LOGO, 8, 6, 120, 60, 0.0f, 0.0f, 1.0f, 1.0f);
+		graphics.text(client.font,
+				Component.translatable("menu.project_eklipse.pause"),
+				12, graphics.guiHeight() - 24, ICE, true);
+		// Liseré doré en haut, signature de la Galerie.
+		graphics.fill(0, 0, w, 2, GOLD);
+	}
+
+	/**
+	 * Barres glitch horizontales, déterministes par tranche de temps :
+	 * un bref sursaut toutes les ~2 secondes, jamais en continu.
+	 */
+	private static void drawGlitchBars(GuiGraphicsExtractor graphics, int w, int h) {
+		long now = System.currentTimeMillis();
+		long slice = now / 120;
+		if (slice % 16 > 2) {
+			return;
+		}
+		for (int i = 0; i < 5; i++) {
+			long seed = slice * 31 + i * 101;
+			int y = (int) Math.floorMod(seed * 37, Math.max(1, h - 4));
+			int barHeight = 1 + (int) Math.floorMod(seed, 3);
+			int x = (int) Math.floorMod(seed * 53, Math.max(1, w / 2));
+			int barWidth = w / 4 + (int) Math.floorMod(seed * 71, Math.max(1, w / 2));
+			int color = (i % 2 == 0) ? 0x55E8C46A : 0x55BFD9E8;
+			graphics.fill(x, y, Math.min(w, x + barWidth), y + barHeight, color);
+		}
+	}
+}

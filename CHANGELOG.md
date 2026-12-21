@@ -1,5 +1,19 @@
 # Changelog
 
+## v0.3.0 — Le menu de la Galerie (21 décembre 2026)
+
+- Interface propre au mod, comme demandé dans le prompt d'origine
+  (« le jeu aura sa propre interface : logo, texture, son, etc. »).
+- Fabric : écran titre et écran de pause habillés aux couleurs de
+  la Galerie — fond allée froide sous éclipse dorée, logo
+  PROJECT: EKLIPSE redessiné, accroche traduite fr/en, barres
+  glitch animées, liserés dorés. Le menu vanilla reste intact.
+- HUD de la Réserve assorti : liserés dorés et logo.
+- Horizon : mêmes logo, fond de menu, icône et textes traduits
+  embarqués dans le `.hmod` ; le format Horizon ne permet pas
+  encore de menu custom, l'identité visuelle voyage avec le mod.
+- Compilation automatique des deux versions à chaque push.
+
 ## v0.2.0 — La Galerie de l'Éclipse (20 décembre 2026)
 
 - Concept original : magasin impeccable ouvert 24h/24 généré près

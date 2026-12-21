@@ -18,7 +18,7 @@ Eklipse à partir du prompt d'Alexandre (Backrooms, magasin généré,
 pingouins, effets PC/téléphone). Seule la toolchain Fabric standard
 est commune, comme pour tout mod Fabric.
 
-## Le concept (v0.2.0)
+## Le concept (v0.3.0)
 
 La **Galerie Éclipse** n'est pas un magasin abandonné : c'est un
 magasin impeccable, éclairé, **ouvert 24h/24**, généré dans ton monde
@@ -44,6 +44,25 @@ de stock froides, générée procéduralement autour de toi. Objectif :
 arracher **5 étiquettes de prix** sur les articles, puis passer à la
 **caisse de sortie**. Sans les étiquettes, la caisse refuse. Poliment.
 Définitivement.
+
+## Le menu et l'interface (v0.3.0)
+
+Le prompt d'origine demandait que « le jeu aura sa propre
+interface (logo, texture, son, etc.) » : c'est fait.
+
+- **Fabric** : l'écran titre et l'écran de pause portent les
+  couleurs de la Galerie — fond d'allée froide sous une éclipse
+  dorée, pingouins-clients en silhouette, logo PROJECT: EKLIPSE,
+  accroche traduite (fr/en) et barres glitch animées. Le menu
+  vanilla reste entièrement utilisable, seul l'habillage change.
+- **HUD** : dans la Réserve, voile bleu froid, enseigne, liserés
+  dorés et logo, même identité que le menu.
+- **Horizon** : logo, fond de menu, icône et textes traduits sont
+  embarqués dans le `.hmod`. Le format Horizon (contenu déclaratif
+  + WebAssembly) ne permet pas encore d'écran titre custom :
+  l'identité visuelle est là, le menu custom attendra l'API.
+- **Sons** : interphone, musique d'ascenseur, murmures et appel
+  caisse des pingouins-clients, sous-titrés fr/en.
 
 ## En quoi ce n'est ni Mistral ni ChatGPT
 

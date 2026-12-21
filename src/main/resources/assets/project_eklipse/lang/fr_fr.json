@@ -15,5 +15,8 @@
   "subtitles.project_eklipse.penguin_call": "Un client hurle son appel caisse",
   "subtitles.project_eklipse.penguin_murmur": "Un client marmonne",
   "subtitles.project_eklipse.muzak_hum": "Musique d'ascenseur",
-  "subtitles.project_eklipse.intercom_chime": "Carillon de l'interphone"
+  "subtitles.project_eklipse.intercom_chime": "Carillon de l'interphone",
+  "menu.project_eklipse.tagline": "La Galerie est ouverte. Pour toujours. Ne fixe pas les autres clients.",
+  "menu.project_eklipse.pause": "La Galerie t'observe. Reprends quand tu veux.",
+  "menu.project_eklipse.title": "PROJECT: EKLIPSE — La Galerie de l'Éclipse"
 }

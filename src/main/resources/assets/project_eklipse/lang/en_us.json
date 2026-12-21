@@ -15,5 +15,8 @@
   "subtitles.project_eklipse.penguin_call": "A client screams for checkout",
   "subtitles.project_eklipse.penguin_murmur": "A client mutters",
   "subtitles.project_eklipse.muzak_hum": "Elevator music",
-  "subtitles.project_eklipse.intercom_chime": "Intercom chime"
+  "subtitles.project_eklipse.intercom_chime": "Intercom chime",
+  "menu.project_eklipse.tagline": "The Gallery is open. Forever. Do not stare at the other customers.",
+  "menu.project_eklipse.pause": "The Gallery is watching you. Resume whenever you like.",
+  "menu.project_eklipse.title": "PROJECT: EKLIPSE — The Eclipse Gallery"
 }
