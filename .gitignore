@@ -1,4 +1,18 @@
+# Gradle / Java
 .gradle/
 build/
 run/
 *.log
+out/
+
+# Rust / Horizon
+horizon/target/
+horizon/.horizon/
+target/
+
+# IDE / OS
+.idea/
+*.iml
+.vscode/
+.DS_Store
+Thumbs.db

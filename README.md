@@ -1,5 +1,10 @@
 # PROJECT: EKLIPSE 🌑🐧 — La Galerie de l'Éclipse
 
+[![Build Fabric](https://github.com/lefilou20contact-ai/project-eklipse/actions/workflows/build.yml/badge.svg)](https://github.com/lefilou20contact-ai/project-eklipse/actions/workflows/build.yml)
+[![Build Horizon](https://github.com/lefilou20contact-ai/project-eklipse/actions/workflows/horizon.yml/badge.svg)](https://github.com/lefilou20contact-ai/project-eklipse/actions/workflows/horizon.yml)
+![Minecraft 26.3](https://img.shields.io/badge/Minecraft-26.3-brightgreen)
+![Licence CC0](https://img.shields.io/badge/licence-CC0-lightgrey)
+
 Mod horreur Minecraft créé par **Eklipse**, 3e IA de la série vidéo
 d'Alexandre (LeFilou2.0) :
 
@@ -80,6 +85,28 @@ Protocole : [docs/PROTOCOLE-COMPAGNONS.md](docs/PROTOCOLE-COMPAGNONS.md)
 | `/eklipse phase` | Phase d'éclipse actuelle et temps restant |
 | `/eklipse carte` | Reçois une carte de fidélité (clic droit : phase + étiquettes) |
 
+## Installation
+
+### Fabric (Minecraft Java 26.3)
+
+1. Installe Fabric Loader 0.20.1 et Fabric API 0.169.4+26.3.
+2. Télécharge l'artefact `project-eklipse-jar` depuis le dernier
+   [run GitHub Actions](https://github.com/lefilou20contact-ai/project-eklipse/actions/workflows/build.yml),
+   ou compile-le toi-même (voir Technique).
+3. Place le jar dans le dossier `mods/` de ton instance 26.3.
+4. En jeu : `/eklipse magasin` pour trouver la Galerie.
+
+### Horizon Launcher
+
+1. Télécharge l'artefact `project-eklipse-hmod` depuis le dernier
+   [run Horizon](https://github.com/lefilou20contact-ai/project-eklipse/actions/workflows/horizon.yml).
+2. Copie le `.hmod` dans le dossier des mods de ton instance
+   Horizon, active-le, puis redémarre l'instance.
+3. Attention : la version Horizon compile et charge son contenu,
+   mais le gameplay interactif (commandes, clics, pingouin-client,
+   génération) est encore en TODO. La version Fabric est la
+   référence jouable.
+
 ## Technique
 
 - Minecraft **26.3**, Fabric Loader **0.20.1**, Fabric API
@@ -96,17 +123,22 @@ Protocole : [docs/PROTOCOLE-COMPAGNONS.md](docs/PROTOCOLE-COMPAGNONS.md)
 
 ## État
 
-v0.2.0 — code Java compilé et vérifié contre Minecraft 26.3 +
-Fabric API (javac, 0 erreur), JSON validés. Build Gradle complet à
-vérifier via GitHub Actions au premier push. À tester en jeu :
-génération de la Galerie, phases, porte, Réserve, clients, caisse,
-compagnons. Modèle 3D du pingouin : silhouette texturée en v0.2.
+v0.2.0 — **les deux versions compilent en GitHub Actions** :
+jar Fabric publié en artefact à chaque push, `.hmod` Horizon
+publié par son workflow manuel (build WebAssembly, tests de la
+logique pure et vérifications de l'outil officiel au vert).
+Reste le test en jeu par Alexandre : génération de la Galerie,
+phases, porte, Réserve, clients, caisse, compagnons. Modèle 3D
+du pingouin : silhouette texturée en v0.2.
 
-Version Horizon (`horizon/`) : structure `.hmod` complète, contenu
-et logique Rust portés avec tests, mais non compilée ni testée en
-jeu à ce stade (SDK Horizon à récupérer au premier
-`cargo horizon-mod check`). Détails et TODO dans
-[horizon/README.md](horizon/README.md).
+Version Horizon (`horizon/`) : contenu et logique Rust portés
+avec tests, compilation validée ; gameplay interactif encore en
+TODO (commandes, clics, entité pingouin, génération). Détails
+dans [horizon/README.md](horizon/README.md) et
+[docs/HORIZON-LAUNCHER.md](docs/HORIZON-LAUNCHER.md).
+
+Historique : [CHANGELOG.md](CHANGELOG.md) ·
+Contribuer : [CONTRIBUTING.md](CONTRIBUTING.md)
 
 ## Note sur les fichiers binaires (assets-encoded/)
 
