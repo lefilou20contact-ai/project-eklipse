@@ -29,7 +29,7 @@ jobs:
           gradle-version: '9.8.2'
 
       - name: Auto-tests locaux (sans jeu)
-        run: sh tools/run-selftests.sh
+        run: sh tools/run-autotests.sh
 
       - name: Build with Gradle
         run: gradle build
