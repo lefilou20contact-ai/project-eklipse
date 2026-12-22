@@ -1,8 +1,7 @@
 name: "Build PROJECT: EKLIPSE (Horizon .hmod)"
 
-# Déclenchement manuel uniquement : le premier passage doit valider
-# le pin du build Horizon exact (SDK récupéré par l'outil officiel)
-# avant de brancher ce workflow sur chaque push.
+# Automatique à chaque push sur main (demandé par Alexandre le
+# 21 décembre 2026) + lancement manuel possible.
 on:
   push:
     branches: [ main ]
@@ -33,20 +32,24 @@ jobs:
 
       # build --wasm AVANT check : check lit le package (Package::read),
       # qui refuse un dossier avec Cargo.toml + src/ mais sans table
-      # [package] explicite tant que le wasm n'est pas construit.
-      - name: Build wasm
-        run: cargo horizon-mod build --wasm --release
+      # [wasm] ni mod.wasm (« inconsistent code declaration »).
+      # build --wasm récupère le SDK épinglé, compile, puis écrit
+      # [wasm] + mod.wasm ; check passe ensuite.
+      - name: Build the WebAssembly .hmod (fetches the pinned SDK)
+        run: cargo horizon-mod build --wasm
 
-      - name: Check package
+      - name: Test the pure game logic
+        run: cargo test
+
+      - name: Check the mod folder
         run: cargo horizon-mod check
 
-      - name: Build .hmod
-        run: cargo horizon-mod build --release
+      - name: Check the .hmod as the registry does
+        run: cargo horizon-mod check target/horizon-mod/project_eklipse.hmod
 
       - name: Upload .hmod
         uses: actions/upload-artifact@v7
         with:
           name: project-eklipse-hmod
-          path: |
-            horizon/**/*.hmod
-          if-no-files-found: warn
+          path: horizon/target/horizon-mod/project_eklipse.hmod
+          if-no-files-found: error
