@@ -1,0 +1,71 @@
+name: "Build PROJECT: EKLIPSE (Android companion)"
+
+# Compagnon Android opt-in : APK debug (signé clé debug du runner,
+# installable en sideload, pas publiable sur le Play Store).
+# Gradle 8.9 épinglé : c'est la version d'AGP 8.7.3 / Kotlin 2.0.21 ;
+# ne pas aligner sur le Gradle 9.8.2 du build Fabric.
+on:
+  push:
+    branches: [ main ]
+    paths:
+      - "companion-android/**"
+      - ".github/workflows/android.yml"
+  pull_request:
+    paths:
+      - "companion-android/**"
+      - ".github/workflows/android.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: android-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build-android:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      # Avant le JDK 17 : les cmdline-tools récents peuvent exiger un
+      # JDK plus récent. Si sdkmanager est absent, AGP téléchargera
+      # les composants manquants (licences pré-acceptées sur GitHub).
+      - name: Install Android SDK packages (API 35, build-tools 34.0.0)
+        run: |
+          if command -v sdkmanager >/dev/null 2>&1; then
+            yes | sdkmanager --licenses >/dev/null || true
+            sdkmanager "platforms;android-35" "build-tools;34.0.0"
+          else
+            echo "sdkmanager absent, relying on AGP SDK auto-download"
+          fi
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Set up Gradle 8.9
+        uses: gradle/actions/setup-gradle@v6
+        with:
+          gradle-version: '8.9'
+          validate-wrappers: false
+          cache-provider: basic
+
+      - name: Build debug APK
+        working-directory: companion-android
+        run: gradle assembleDebug --stacktrace
+
+      - name: Upload debug APK
+        uses: actions/upload-artifact@v7
+        with:
+          name: project-eklipse-companion-debug-apk
+          path: companion-android/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
+          retention-days: 30

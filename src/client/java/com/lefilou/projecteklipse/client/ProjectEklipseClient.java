@@ -5,6 +5,7 @@ import com.lefilou.projecteklipse.entity.ModEntities;
 import com.lefilou.projecteklipse.world.ReserveDimension;
 import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.rendering.v1.EntityRendererRegistry;
+import net.fabricmc.fabric.api.client.rendering.v1.ModelLayerRegistry;
 import net.fabricmc.fabric.api.client.rendering.v1.hud.HudElementRegistry;
 import net.minecraft.client.Minecraft;
 import net.minecraft.network.chat.Component;
@@ -28,6 +29,8 @@ public class ProjectEklipseClient implements ClientModInitializer {
 
 	@Override
 	public void onInitializeClient() {
+		ModelLayerRegistry.registerModelLayer(ClientPenguinRenderer.LAYER,
+				ClientPenguinModel::createBodyLayer);
 		EntityRendererRegistry.register(ModEntities.CLIENT_PENGUIN,
 				ClientPenguinRenderer::new);
 

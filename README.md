@@ -18,7 +18,7 @@ Eklipse à partir du prompt d'Alexandre (Backrooms, magasin généré,
 pingouins, effets PC/téléphone). Seule la toolchain Fabric standard
 est commune, comme pour tout mod Fabric.
 
-## Le concept (v0.5.0)
+## Le concept (v0.6.0)
 
 La **Galerie Éclipse** n'est pas un magasin abandonné : c'est un
 magasin impeccable, éclairé, **ouvert 24h/24**, généré dans ton monde
@@ -89,8 +89,10 @@ affiche un code d'appairage. Ensuite :
 
 - **PC multi-écran** : `companion-pc/` affiche les appels caisse en
   plein écran sur **tous** tes moniteurs, flash glitch et bip.
-- **Android** : projet complet compilable dans `companion-android/`
-  (Android Studio ou Gradle), écran gardé allumé, flash, vibrations.
+- **Android** : projet complet dans `companion-android/`, APK debug
+  compilé en CI GitHub Actions (artefact
+  `project-eklipse-companion-debug-apk`), écran gardé allumé,
+  flash, vibrations.
 - **iOS** : page web servie par le mod, à ouvrir dans Safari :
   plein écran, écran gardé allumé, son et vibration sur appel caisse.
 - `/eklipse test` envoie un événement de test à tous tes écrans.
@@ -146,13 +148,17 @@ Protocole : [docs/PROTOCOLE-COMPAGNONS.md](docs/PROTOCOLE-COMPAGNONS.md)
 
 ## État
 
-v0.5.0 — **les deux versions compilent en GitHub Actions** :
+v0.6.0 — **les deux versions compilent en GitHub Actions** :
 jar Fabric publié en artefact à chaque push, `.hmod` Horizon
 publié à chaque push (build WebAssembly, tests de la
-logique pure et vérifications de l'outil officiel au vert).
-Reste le test en jeu par Alexandre : génération de la Galerie,
-phases, porte, Réserve, clients, caisse, compagnons. Modèle 3D
-du pingouin : silhouette texturée en v0.2.
+logique pure et vérifications de l'outil officiel au vert),
+APK debug du compagnon Android en CI. Le pingouin-client a son
+vrai modèle 3D côté Fabric (corps, tête, bec, ailerons, pieds,
+queue, cravate-éclipse, dandinement). Reste le test en jeu par
+Alexandre : génération de la Galerie, phases, porte, Réserve,
+clients, caisse, compagnons. Notes de release prêtes dans
+`docs/RELEASE-v0.6.0.md`, publication après son test validé ;
+limites Horizon revérifiées dans `docs/HORIZON-LIMITES.md`.
 
 Version Horizon (`horizon/`) : contenu et logique Rust portés
 avec tests, compilation validée ; gameplay interactif branché

@@ -1,5 +1,42 @@
 # Changelog
 
+## v0.6.0 — Vrai pingouin 3D, CI Android, workflows Node 24 (22 décembre 2026)
+
+Points restants après la v0.5.0, traités un par un. Stabilité
+Fabric et anti-bug Horizon d'abord, comme demandé.
+
+- **Fabric, modèle 3D du pingouin-client** : fini la silhouette de
+  poulet texturée. Modèle dédié (`ClientPenguinModel`, 8 boîtes :
+  corps, tête, bec, ailerons, pieds, queue, cravate-éclipse dorée),
+  texture 64×64 originale, dandinement en marche, tête qui suit le
+  regard, respiration de mannequin au repos. Léger pour petit PC.
+  Compilé en local contre le vrai client.jar 26.3 avant push.
+- **CI Android** : nouveau workflow `android.yml` (copie dans
+  `docs/workflows-a-copier/`), APK debug du compagnon en artefact,
+  Gradle 8.9 épinglé (AGP 8.7.3 / Kotlin 2.0.21), JDK 17.
+- **Workflows modernisés** : checkout v7, setup-java v6,
+  setup-gradle v6, upload-artifact v7 (Node 24, fin des
+  avertissements Node 20). Copies à jour dans
+  `docs/workflows-a-copier/` ; l'application GitHub Muse n'ayant
+  pas la permission workflows, l'application sur GitHub se fait via
+  le navigateur connecté au compte d'Alexandre.
+- **Horizon, limites revérifiées** dans la doc et le code source
+  officiels : modèle déclaratif impossible (template seulement),
+  `EntityPart` natif uniquement, menu titre custom partiel sur
+  `main` mais non prouvé au pin, fichiers `data_files` idem,
+  compagnon réseau local impossible en wasm. Rien d'expérimental
+  branché avant le test : preuves dans `docs/HORIZON-LIMITES.md`.
+  Texture pingouin 64×64 embarquée côté Horizon, prête pour un
+  futur renderer.
+- **Release préparée, pas publiée** : notes prêtes dans
+  `docs/RELEASE-v0.6.0.md`, publication après le test en jeu
+  validé par Alexandre.
+- `assets-encoded/` conservé : le push disponible ne transporte que
+  du texte UTF-8, les binaires natifs exigeraient un `git push` ou
+  un téléversement navigateur ; le contournement base64 reste donc
+  nécessaire et les workflows en dépendent.
+- Versions Fabric / Horizon / Android resynchronisées en 0.6.0.
+
 ## v0.5.0 — Stabilité et compagnons complets (22 décembre 2026)
 
 Audit point par point contre le prompt d'origine d'Alexandre.

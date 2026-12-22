@@ -6,6 +6,11 @@ longue + flash, phases d'éclipse, messages interphone).
 
 ## Compiler
 
+- CI GitHub Actions : workflow `android.yml`, artefact
+  `project-eklipse-companion-debug-apk` (APK debug, Gradle 8.9
+  épinglé pour AGP 8.7.3, JDK 17). Signé avec la clé debug du
+  runner : installable en sideload, désinstaller avant de
+  réinstaller une nouvelle version, pas publiable sur le Play Store.
 - Android Studio : ouvrir ce dossier, Run.
 - Ligne de commande : `gradle wrapper` une fois, puis
   `./gradlew assembleDebug` → APK dans
