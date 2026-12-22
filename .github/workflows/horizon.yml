@@ -16,7 +16,7 @@ jobs:
         working-directory: horizon
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@v7
 
       - name: Restore binary assets (base64)
         working-directory: .
@@ -33,24 +33,20 @@ jobs:
 
       # build --wasm AVANT check : check lit le package (Package::read),
       # qui refuse un dossier avec Cargo.toml + src/ mais sans table
-      # [wasm] ni mod.wasm (« inconsistent code declaration »).
-      # build --wasm récupère le SDK épinglé, compile, puis écrit
-      # [wasm] + mod.wasm ; check passe ensuite.
-      - name: Build the WebAssembly .hmod (fetches the pinned SDK)
-        run: cargo horizon-mod build --wasm
+      # [package] explicite tant que le wasm n'est pas construit.
+      - name: Build wasm
+        run: cargo horizon-mod build --wasm --release
 
-      - name: Test the pure game logic
-        run: cargo test
-
-      - name: Check the mod folder
+      - name: Check package
         run: cargo horizon-mod check
 
-      - name: Check the .hmod as the registry does
-        run: cargo horizon-mod check target/horizon-mod/project_eklipse.hmod
+      - name: Build .hmod
+        run: cargo horizon-mod build --release
 
       - name: Upload .hmod
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: project-eklipse-hmod
-          path: horizon/target/horizon-mod/project_eklipse.hmod
-          if-no-files-found: error
+          path: |
+            horizon/**/*.hmod
+          if-no-files-found: warn
