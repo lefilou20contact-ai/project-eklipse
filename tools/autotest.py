@@ -2,6 +2,9 @@
 """Auto-tests locaux PROJECT: EKLIPSE — sans jeu, sans réseau, stdlib only.
 
 Commande unique :  python3 tools/autotest.py   (ou sh tools/run-autotests.sh)
+Prérequis : assets restaurés d'abord (sh tools/decode-assets.sh) — les
+sons/textures vérifiés sont les fichiers restaurés, pas les .b64. En CI,
+l'étape de restauration doit précéder celle des auto-tests (Fabric #37).
 Couvre : JSON, sons/textures référencés, parité fr/en, parité Fabric/Horizon,
 versions synchronisées, workflows et leurs copies, assets encodés (base64),
 points fragiles connus (étiquettes = 5, anti-doublon galerie, reset entre

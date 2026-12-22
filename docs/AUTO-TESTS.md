@@ -11,6 +11,26 @@ sh tools/run-autotests.sh
 
 Code de sortie 0 si tout passe, 1 sinon, avec la liste des échecs.
 
+## Prérequis : assets restaurés d'abord
+
+Les auto-tests vérifient les sons et textures **restaurés** sur le
+disque, pas les copies base64 de `assets-encoded/`. Sur un clone
+frais (ou en CI, où seuls les fichiers texte du dépôt existent), il
+faut donc restaurer les assets **avant** de lancer les tests :
+
+```sh
+sh tools/decode-assets.sh
+python3 tools/autotest.py
+```
+
+C'est l'ordre des étapes dans `.github/workflows/build.yml`
+(« Restore binary assets (base64) » puis « Auto-tests locaux »).
+L'ordre inverse a fait échouer Fabric #37 en CI (132 OK, 35 échecs
+sons/textures) alors que tout passait en local, où les assets
+restaurés existaient déjà. Même règle pour tout workflow qui
+brancherait les auto-tests plus tard (Horizon restaure déjà les
+assets en première étape).
+
 ## Ce qui est couvert
 
 - Tous les fichiers JSON du dépôt sont valides.

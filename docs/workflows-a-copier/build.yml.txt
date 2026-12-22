@@ -13,11 +13,14 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v7
 
-      - name: Auto-tests locaux (sans jeu)
-        run: python3 tools/autotest.py
-
+      # Restaurer AVANT les auto-tests : ils vérifient les sons et
+      # textures restaurés, pas les .b64. Ordre inverse = 35 échecs
+      # assets en CI (Fabric #37) alors que tout passe en local.
       - name: Restore binary assets (base64)
         run: sh tools/decode-assets.sh
+
+      - name: Auto-tests locaux (sans jeu)
+        run: python3 tools/autotest.py
 
       - name: Set up JDK 25
         uses: actions/setup-java@v6
