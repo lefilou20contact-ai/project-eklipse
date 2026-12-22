@@ -1,0 +1,200 @@
+#!/usr/bin/env python3
+"""Auto-tests locaux PROJECT: EKLIPSE — sans jeu, sans réseau, stdlib only.
+
+Commande unique :  python3 tools/autotest.py   (ou sh tools/run-autotests.sh)
+Couvre : JSON, sons/textures référencés, parité fr/en, parité Fabric/Horizon,
+versions synchronisées, workflows et leurs copies, assets encodés (base64),
+points fragiles connus (étiquettes = 5, anti-doublon galerie, reset entre
+mondes, sons Horizon valides), et la logique pure Horizon via rustc --test
+si rustc est présent (sinon SKIP explicite, jamais un faux vert).
+Code de sortie 0 si tout passe, 1 sinon.
+"""
+import base64, binascii, json, re, shutil, subprocess, sys, tempfile
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent.parent
+passed = failed = skipped = 0
+failures = []
+
+def check(name, ok, detail=""):
+    global passed, failed
+    if ok:
+        passed += 1
+    else:
+        failed += 1
+        failures.append(f"{name} {detail}".strip())
+        print(f"  FAIL {name} {detail}")
+
+def skip(name, why):
+    global skipped
+    skipped += 1
+    print(f"  SKIP {name} ({why})")
+
+def read(p): return (ROOT / p).read_text(encoding="utf-8")
+
+print("== JSON ==")
+json_files = [p for p in ROOT.rglob("*.json") if ".horizon" not in p.parts]
+parsed = {}
+for p in json_files:
+    try:
+        parsed[p] = json.loads(p.read_text(encoding="utf-8"))
+    except Exception as e:
+        check(f"json {p.relative_to(ROOT)}", False, str(e))
+check(f"{len(json_files)} fichiers JSON valides", len(parsed) == len(json_files))
+
+print("== Sons référencés existent ==")
+for base in ["src/main/resources/assets/project_eklipse",
+             "horizon/assets/project_eklipse"]:
+    sj = ROOT / base / "sounds.json"
+    data = json.loads(sj.read_text(encoding="utf-8"))
+    for event, spec in data.items():
+        for s in spec.get("sounds", []):
+            name = s["name"] if isinstance(s, dict) else s
+            rel = name.split(":", 1)[-1]
+            check(f"son {base}/{rel}.ogg", (ROOT / base / "sounds" / f"{rel}.ogg").exists())
+
+print("== Textures référencées par les modèles ==")
+for model in ROOT.rglob("models/**/*.json"):
+    if ".horizon" in model.parts: continue
+    data = parsed.get(model, {})
+    for tex in (data.get("textures") or {}).values():
+        if isinstance(tex, str) and tex.startswith("project_eklipse:"):
+            rel = tex.split(":", 1)[1]
+            # assets/.../models/block/x.json -> assets/.../textures/<rel>.png
+            assets_dir = model
+            while assets_dir.name != "assets" and assets_dir != ROOT:
+                assets_dir = assets_dir.parent
+            cand = assets_dir / "project_eklipse" / "textures" / f"{rel}.png"
+            check(f"texture {tex} ({model.relative_to(ROOT)})", cand.exists())
+
+print("== Parité langues fr/en ==")
+for base in ["src/main/resources/assets/project_eklipse/lang",
+             "horizon/assets/project_eklipse/lang"]:
+    fr = json.loads(read(f"{base}/fr_fr.json")); en = json.loads(read(f"{base}/en_us.json"))
+    check(f"clés fr==en {base}", set(fr) == set(en),
+          f"fr-only={sorted(set(fr)-set(en))} en-only={sorted(set(en)-set(fr))}")
+    check(f"valeurs non vides {base}", all(fr.values()) and all(en.values()))
+
+print("== Parité blocs/items Fabric <-> Horizon ==")
+def names(pattern):
+    return {p.stem for p in ROOT.glob(pattern)}
+fab_blocks = names("src/main/resources/assets/project_eklipse/blockstates/*.json")
+hor_blocks = names("horizon/data/project_eklipse/horizon/block/*.json")
+check("blocs Fabric == blocs Horizon", fab_blocks == hor_blocks,
+      f"{sorted(fab_blocks ^ hor_blocks)}")
+for b in sorted(hor_blocks):
+    d = json.loads(read(f"horizon/data/project_eklipse/horizon/block/{b}.json"))
+    snd = str(d.get("sounds", ""))
+    # Bug historique 21/12 : "minecraft:wool is not a block"
+    check(f"sounds bloc Horizon {b} != minecraft:wool", snd != "minecraft:wool", snd)
+    check(f"loot table Horizon {b}",
+          (ROOT / f"horizon/data/project_eklipse/loot_table/blocks/{b}.json").exists())
+    check(f"loot table Fabric {b}",
+          (ROOT / f"src/main/resources/data/project_eklipse/loot_table/blocks/{b}.json").exists())
+
+print("== Versions synchronisées ==")
+ver = re.search(r"^version=(.+)$", read("gradle.properties"), re.M).group(1).strip()
+sources = {
+    "horizon/horizon-mod.toml": r'^version = "([^"]+)"',
+    "horizon/Cargo.toml": r'^version = "([^"]+)"',
+    "companion-android/app/build.gradle": r'versionName "([^"]+)"',
+    "src/client/java/com/lefilou/projecteklipse/client/EclipseMenu.java":
+        r'PROJECT: EKLIPSE v([0-9.]+)',
+}
+for path, pat in sources.items():
+    m = re.search(pat, read(path), re.M)
+    check(f"version {path} == {ver}", bool(m) and m.group(1) == ver,
+          m.group(1) if m else "introuvable")
+
+print("== Workflows et copies docs/workflows-a-copier ==")
+for name in ["android", "build", "horizon"]:
+    wf = ROOT / f".github/workflows/{name}.yml"
+    copy = ROOT / f"docs/workflows-a-copier/{name}.yml.txt"
+    check(f"workflow {name} présent", wf.exists())
+    check(f"copie {name} identique", wf.exists() and copy.exists()
+          and wf.read_bytes() == copy.read_bytes())
+    if wf.exists():
+        txt = wf.read_text(encoding="utf-8")
+        check(f"{name}: pas d'actions Node 20 (v4)",
+              not re.search(r"actions/(checkout|setup-java|upload-artifact)@v4\b", txt))
+        check(f"{name}: nom entre guillemets (bug YAML ':')",
+              bool(re.match(r'name: "', txt)))
+android = read(".github/workflows/android.yml")
+for needle in ["project-eklipse-companion-debug-apk", "gradle-version: '8.9'",
+               "java-version: '17'", "platforms;android-35",
+               "actions/checkout@v7", "actions/setup-java@v6",
+               "gradle/actions/setup-gradle@v6", "cache-provider: basic",
+               "actions/upload-artifact@v7"]:
+    check(f"android.yml contient {needle}", needle in android)
+horizon_wf = read(".github/workflows/horizon.yml")
+check("horizon.yml déclenchement push main",
+      "push:" in horizon_wf and "branches: [ main ]" in horizon_wf.replace("  ", " ")
+      or "branches: [main]" in horizon_wf or "- main" in horizon_wf)
+
+print("== Assets encodés base64 ==")
+b64s = sorted((ROOT / "assets-encoded").rglob("*.b64"))
+for f in b64s:
+    try:
+        raw = base64.b64decode(re.sub(r"\s", "", f.read_text()), validate=True)
+        ok = len(raw) > 0
+    except (binascii.Error, ValueError) as e:
+        check(f"b64 {f.relative_to(ROOT)}", False, str(e)); continue
+    dest = ROOT / str(f.relative_to(ROOT / "assets-encoded"))[:-4]
+    if dest.exists():
+        check(f"b64 == fichier {dest.relative_to(ROOT)}", raw == dest.read_bytes())
+    else:
+        check(f"b64 décodable {f.relative_to(ROOT)}", ok)
+parts = [ROOT / f"assets-encoded/gradle/wrapper/gradle-wrapper.jar.b64.part{i}" for i in (1, 2)]
+if all(p.exists() for p in parts):
+    raw = base64.b64decode("".join(p.read_text() for p in parts))
+    check("gradle-wrapper.jar (parts) est un zip/jar", raw[:2] == b"PK")
+
+print("== Points fragiles connus ==")
+check("Fabric TAGS_REQUIRED = 5",
+      "TAGS_REQUIRED = 5" in read("src/main/java/com/lefilou/projecteklipse/world/ReserveDimension.java"))
+check("Horizon TAGS_REQUIRED = 5",
+      "TAGS_REQUIRED: u32 = 5" in read("horizon/src/logic.rs"))
+check("Horizon may_take_tag plafonne",
+      "tags_held < TAGS_REQUIRED" in read("horizon/src/logic.rs"))
+lib = read("horizon/src/lib.rs")
+check("Horizon anti-doublon galerie + force",
+      "galerie force" in lib and "déjà ouverte" in lib)
+check("Horizon plafond clients", "MAX_CLIENTS" in lib)
+main_java = read("src/main/java/com/lefilou/projecteklipse/ProjectEklipse.java")
+for reset in ["StoreGenerator.reset()", "ReserveBuilder.reset()",
+              "EclipseCycle.reset()", "HorrorDirector.reset()"]:
+    check(f"reset entre mondes {reset}", reset in main_java)
+check("SERVER_STOPPING branché", "SERVER_STOPPING" in main_java)
+# Pas de JSON de dimension Fabric copiés dans Horizon (bug création de monde 21/12)
+check("pas de dimension datapack dans horizon/data",
+      not list((ROOT / "horizon/data").rglob("dimension/*.json"))
+      and not list((ROOT / "horizon/data").rglob("worldgen/**/*.json")))
+cmds_fab = read("src/main/java/com/lefilou/projecteklipse/command/EklipseCommands.java")
+for c in ["phase", "magasin", "galerie", "reserve", "clients",
+          "consentement", "compagnons", "test"]:
+    check(f"commande Fabric /eklipse {c}", f'literal("{c}")' in cmds_fab)
+for c in ["eklipse phase", "eklipse galerie", "eklipse reserve",
+          "eklipse clients", "eklipse carte"]:
+    check(f"commande Horizon /{c}", c in lib)
+
+print("== Logique pure Horizon (rustc --test) ==")
+if shutil.which("rustc"):
+    with tempfile.TemporaryDirectory() as td:
+        exe = Path(td) / "logic_test"
+        r = subprocess.run(["rustc", "--edition", "2024", "--test",
+                            str(ROOT / "horizon/src/logic.rs"), "-o", str(exe)],
+                           capture_output=True, text=True)
+        if r.returncode != 0:
+            check("compilation tests logic.rs", False, r.stderr[-500:])
+        else:
+            r2 = subprocess.run([str(exe)], capture_output=True, text=True)
+            m = re.search(r"(\d+) passed", r2.stdout)
+            check(f"tests logic.rs ({m.group(1) if m else '?'} tests)",
+                  r2.returncode == 0, r2.stdout[-500:])
+else:
+    skip("tests logic.rs", "rustc absent ; ils tournent en CI Horizon via cargo test")
+
+print(f"\nRésultat : {passed} OK, {failed} échec(s), {skipped} skip(s)")
+if failures:
+    print("Échecs :"); [print(" -", f) for f in failures]
+sys.exit(1 if failed else 0)

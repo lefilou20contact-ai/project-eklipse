@@ -1,5 +1,16 @@
 # Changelog
 
+## Non publié — Auto-tests locaux (22 décembre 2026)
+
+- **Auto-tests locaux** : `python3 tools/autotest.py` (commande
+  unique, sans jeu ni réseau, voir `docs/AUTO-TESTS.md`). JSON, sons
+  et textures référencés, parité fr/en et Fabric/Horizon, versions
+  synchronisées, workflows et leurs copies, assets encodés, points
+  fragiles connus (étiquettes = 5, anti-doublon galerie, reset entre
+  mondes, anciens bugs wool et dimension Horizon), logique pure
+  Horizon via `rustc --test` quand il est présent. Branchés en CI
+  dans le workflow Fabric.
+
 ## v0.6.0 — Vrai pingouin 3D, CI Android, workflows Node 24 (22 décembre 2026)
 
 Points restants après la v0.5.0, traités un par un. Stabilité

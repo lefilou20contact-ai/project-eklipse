@@ -142,6 +142,8 @@ Protocole : [docs/PROTOCOLE-COMPAGNONS.md](docs/PROTOCOLE-COMPAGNONS.md)
   réécriture de Minecraft en Rust, les jars Fabric n'y fonctionnent
   pas. Build : `cargo horizon-mod build --wasm` dans `horizon/`
   (voir [docs/HORIZON-LAUNCHER.md](docs/HORIZON-LAUNCHER.md))
+- **Auto-tests locaux** (sans jeu, sans réseau) :
+  `python3 tools/autotest.py` — voir [docs/AUTO-TESTS.md](docs/AUTO-TESTS.md)
 - GitHub Actions compile et publie le jar Fabric en artefact à
   chaque push ; le `.hmod` Horizon se compile aussi à chaque push
   (`.github/workflows/horizon.yml`, automatique à chaque push)

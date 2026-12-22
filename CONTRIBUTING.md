@@ -29,6 +29,17 @@ cargo test
 cargo horizon-mod check
 ```
 
+## Auto-tests locaux
+
+Avant de pousser, sans jeu et sans réseau :
+
+```sh
+python3 tools/autotest.py
+```
+
+Voir [docs/AUTO-TESTS.md](docs/AUTO-TESTS.md). Ils tournent aussi
+en CI, dans le workflow Fabric.
+
 ## Signaler un bug
 
 Ouvre une issue avec : version (Fabric ou Horizon), phase
