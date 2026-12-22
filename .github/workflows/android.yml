@@ -3,8 +3,6 @@ name: "Build PROJECT: EKLIPSE (compagnon Android)"
 # Compile l'APK debug du compagnon Android (companion-android/) et le
 # publie en artefact téléchargeable. Déclenché uniquement quand le
 # compagnon ou ce workflow change, plus manuellement.
-# Pour activer : copier ce fichier en .github/workflows/android.yml
-# (le premier passage valide le wrapper Gradle téléchargé, voir plus bas).
 on:
   push:
     branches: [ main ]
@@ -24,17 +22,24 @@ jobs:
         uses: actions/checkout@v7
 
       # Le wrapper Gradle du projet n'est pas versionné (binaire) :
-      # on installe Gradle directement, même version que le mod Fabric.
+      # on installe Gradle directement (8.9, la version du wrapper
+      # local du compagnon, AGP 8.7.2).
       - name: Set up Gradle
         uses: gradle/actions/setup-gradle@v6
         with:
-          gradle-version: '9.8.2'
+          gradle-version: '8.9'
+          cache-provider: basic
 
-      - name: Set up JDK 21
-        uses: actions/setup-java@v5
+      - name: Set up JDK 17
+        uses: actions/setup-java@v6
         with:
           distribution: 'temurin'
-          java-version: '21'
+          java-version: '17'
+
+      # Le runner GitHub fournit le SDK Android (ANDROID_HOME) ;
+      # on installe la plateforme API 35 visée par le compagnon.
+      - name: Install Android SDK platform 35
+        run: yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-35" "build-tools;35.0.0" > /dev/null
 
       - name: Build debug APK
         run: gradle assembleDebug --no-daemon
