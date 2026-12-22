@@ -46,6 +46,12 @@ public final class EclipseCycle {
 		return phase;
 	}
 
+	/** Nouveau serveur : le cycle repart en phase Claire. */
+	public static void reset() {
+		phase = Phase.CLAIRE;
+		ticksLeft = Phase.CLAIRE.durationTicks;
+	}
+
 	public static boolean isTotale() {
 		return phase == Phase.TOTALE;
 	}

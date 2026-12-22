@@ -18,7 +18,7 @@ Eklipse à partir du prompt d'Alexandre (Backrooms, magasin généré,
 pingouins, effets PC/téléphone). Seule la toolchain Fabric standard
 est commune, comme pour tout mod Fabric.
 
-## Le concept (v0.4.0)
+## Le concept (v0.5.0)
 
 La **Galerie Éclipse** n'est pas un magasin abandonné : c'est un
 magasin impeccable, éclairé, **ouvert 24h/24**, généré dans ton monde
@@ -88,9 +88,12 @@ interface (logo, texture, son, etc.) » : c'est fait.
 affiche un code d'appairage. Ensuite :
 
 - **PC multi-écran** : `companion-pc/` affiche les appels caisse en
-  plein écran sur **tous** tes moniteurs.
-- **Android** : squelette d'appli compagnon dans `companion-android/`.
-- **iOS** : page web servie par le mod, à ouvrir dans Safari.
+  plein écran sur **tous** tes moniteurs, flash glitch et bip.
+- **Android** : projet complet compilable dans `companion-android/`
+  (Android Studio ou Gradle), écran gardé allumé, flash, vibrations.
+- **iOS** : page web servie par le mod, à ouvrir dans Safari :
+  plein écran, écran gardé allumé, son et vibration sur appel caisse.
+- `/eklipse test` envoie un événement de test à tous tes écrans.
 
 Protocole : [docs/PROTOCOLE-COMPAGNONS.md](docs/PROTOCOLE-COMPAGNONS.md)
 
@@ -143,7 +146,7 @@ Protocole : [docs/PROTOCOLE-COMPAGNONS.md](docs/PROTOCOLE-COMPAGNONS.md)
 
 ## État
 
-v0.4.0 — **les deux versions compilent en GitHub Actions** :
+v0.5.0 — **les deux versions compilent en GitHub Actions** :
 jar Fabric publié en artefact à chaque push, `.hmod` Horizon
 publié à chaque push (build WebAssembly, tests de la
 logique pure et vérifications de l'outil officiel au vert).

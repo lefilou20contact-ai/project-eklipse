@@ -8,6 +8,10 @@ import com.lefilou.projecteklipse.item.ModItems;
 import com.lefilou.projecteklipse.world.ReserveDimension;
 import com.lefilou.projecteklipse.world.StoreGenerator;
 import net.fabricmc.api.ModInitializer;
+import com.lefilou.projecteklipse.companion.CompanionServer;
+import com.lefilou.projecteklipse.world.EclipseCycle;
+import com.lefilou.projecteklipse.world.ReserveBuilder;
+import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents;
 import net.minecraft.resources.Identifier;
@@ -44,6 +48,21 @@ public class ProjectEklipse implements ModInitializer {
 
 		ServerPlayConnectionEvents.JOIN.register((handler, sender, server) ->
 				server.execute(() -> StoreGenerator.ensureStore(server)));
+		ServerPlayConnectionEvents.DISCONNECT.register((handler, server) ->
+				HorrorDirector.onDisconnect(handler.player.getUUID()));
+
+		// Stabilité : à l'arrêt du serveur (retour au menu en solo,
+		// changement de monde), tout l'état statique est remis à zéro
+		// et le serveur compagnon est fermé proprement. Sans ça, un
+		// nouveau monde héritait du magasin et des cellules de
+		// l'ancien : Réserve sans sol, magasin absent, port occupé.
+		ServerLifecycleEvents.SERVER_STOPPING.register(server -> {
+			CompanionServer.stop();
+			StoreGenerator.reset();
+			ReserveBuilder.reset();
+			EclipseCycle.reset();
+			HorrorDirector.reset();
+		});
 
 		ServerTickEvents.END_SERVER_TICK.register(server -> {
 			StoreGenerator.tick(server);

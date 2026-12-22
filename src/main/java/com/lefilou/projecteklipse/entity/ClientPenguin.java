@@ -166,6 +166,7 @@ public class ClientPenguin extends Monster {
 	@Override
 	public void die(DamageSource source) {
 		if (!level().isClientSide() && !statue) {
+			HorrorDirector.onPenguinDeath();
 			var tag = new net.minecraft.world.entity.item.ItemEntity(level(), getX(), getY() + 0.5, getZ(),
 					new net.minecraft.world.item.ItemStack(ModItems.PRICE_TAG));
 			level().addFreshEntity(tag);

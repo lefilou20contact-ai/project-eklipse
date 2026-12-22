@@ -29,8 +29,8 @@ public final class CompanionServer {
 	private static final int MAX_EVENTS = 200;
 	private static final Deque<String> EVENTS = new ArrayDeque<>();
 	private static final AtomicBoolean RUNNING = new AtomicBoolean(false);
-	private static ServerSocket socket;
-	private static String pairingCode;
+	private static volatile ServerSocket socket;
+	private static volatile String pairingCode;
 	private static long eventIndex;
 
 	private CompanionServer() {
@@ -62,6 +62,9 @@ public final class CompanionServer {
 	public static synchronized void stop() {
 		RUNNING.set(false);
 		pairingCode = null;
+		synchronized (EVENTS) {
+			EVENTS.clear();
+		}
 		if (socket != null) {
 			try {
 				socket.close();
@@ -95,7 +98,25 @@ public final class CompanionServer {
 	}
 
 	private static String escape(String s) {
-		return s.replace("\\", "\\\\").replace("\"", "\\\"");
+		StringBuilder out = new StringBuilder(s.length() + 8);
+		for (int i = 0; i < s.length(); i++) {
+			char c = s.charAt(i);
+			switch (c) {
+				case '\\' -> out.append("\\\\");
+				case '"' -> out.append("\\\"");
+				case '\n' -> out.append("\\n");
+				case '\r' -> out.append("\\r");
+				case '\t' -> out.append("\\t");
+				default -> {
+					if (c < 0x20) {
+						out.append(String.format("\\u%04x", (int) c));
+					} else {
+						out.append(c);
+					}
+				}
+			}
+		}
+		return out.toString();
 	}
 
 	private static void acceptLoop() {
@@ -114,17 +135,21 @@ public final class CompanionServer {
 	}
 
 	private static void handle(Socket client) {
+		try {
+			client.setSoTimeout(5000);
+		} catch (IOException ignored) {
+		}
 		try (client;
 				BufferedReader in = new BufferedReader(
 						new InputStreamReader(client.getInputStream(), StandardCharsets.UTF_8));
 				OutputStream out = client.getOutputStream()) {
 			String requestLine = in.readLine();
-			if (requestLine == null) {
+			if (requestLine == null || requestLine.length() > 2048) {
 				return;
 			}
 			String path = requestLine.split(" ").length > 1 ? requestLine.split(" ")[1] : "/";
 			if (path.startsWith("/events")) {
-				if (!path.contains("code=" + pairingCode)) {
+				if (!codeMatches(path)) {
 					respond(out, 403, "application/json", "{\"error\":\"code invalide\"}");
 					return;
 				}
@@ -150,6 +175,22 @@ public final class CompanionServer {
 			}
 		} catch (IOException ignored) {
 		}
+	}
+
+	/** Comparaison exacte du paramètre code (pas de préfixe accepté). */
+	private static boolean codeMatches(String path) {
+		String expected = pairingCode;
+		if (expected == null) {
+			return false;
+		}
+		int i = path.indexOf("code=");
+		if (i < 0) {
+			return false;
+		}
+		String given = path.substring(i + 5).split("&")[0];
+		return java.security.MessageDigest.isEqual(
+				given.getBytes(StandardCharsets.UTF_8),
+				expected.getBytes(StandardCharsets.UTF_8));
 	}
 
 	private static long parseSince(String path) {

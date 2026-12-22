@@ -24,7 +24,7 @@ pub mod logic;
 use std::collections::{HashMap, HashSet};
 use std::sync::Mutex;
 
-use logic::{CompanionEvent, Consent, EclipseCycle, Phase, TAGS_REQUIRED};
+use logic::{may_take_tag, whisper, CompanionEvent, Consent, EclipseCycle, Phase, MAX_CLIENTS, TAGS_REQUIRED};
 use mod_api::{
     BlockPart, Command, DimensionSettings, FlatGenerator, FlatLayer, Flow, Hooks,
     InteractionResult, PlayerLoggedInEvent, RegisterCommandsEvent, Registrar, RegistrationContext,
@@ -39,6 +39,8 @@ struct State {
     in_reserve: HashSet<u128>,
     store_origin: Option<[i32; 3]>,
     reserve_built: bool,
+    clients_spawned: u32,
+    whisper_index: u64,
     tick: u64,
     last_event: Option<CompanionEvent>,
 }
@@ -52,6 +54,8 @@ impl Default for State {
             in_reserve: HashSet::new(),
             store_origin: None,
             reserve_built: false,
+            clients_spawned: 0,
+            whisper_index: 0,
             tick: 0,
             last_event: None,
         }
@@ -175,6 +179,12 @@ impl GalleryBlock {
                 advance_eclipse(host);
             }
             Kind::Article => {
+                if !may_take_tag(with_state(|s| *s.tags.get(&click.player).unwrap_or(&0))) {
+                    tell(host, player, format!(
+                        "Tu as déjà tes {TAGS_REQUIRED} étiquettes. La caisse t'attend, près de l'entrée."
+                    ));
+                    return Some(InteractionResult::SuccessServer);
+                }
                 let tags = with_state(|s| {
                     let t = s.tags.entry(click.player).or_insert(0);
                     *t += 1;
@@ -314,6 +324,7 @@ impl Hooks for Mod {
             Command::new("eklipse phase"),
             Command::new("eklipse magasin"),
             Command::new("eklipse galerie"),
+            Command::new("eklipse galerie force"),
             Command::new("eklipse reserve"),
             Command::new("eklipse clients"),
             Command::new("eklipse carte"),
@@ -348,9 +359,20 @@ impl Hooks for Mod {
                 }));
             }
             "galerie" => {
-                let o = [pos[0] as i32 + 2, pos[1] as i32, pos[2] as i32 + 2];
-                build_gallery(host, o);
-                broadcast(host, &format!("La Galerie Éclipse a ouvert en {}, {}, {}. Ouverte 24h/24. Pour toujours.", o[0], o[1], o[2]));
+                // Anti-doublon : relancer la commande ne reconstruit pas
+                // le magasin ni ne duplique les mannequins (stabilité,
+                // petit PC). "force" reconstruit volontairement ici.
+                let existing = with_state(|s| s.store_origin);
+                if let Some(o) = existing.filter(|_| arg != "force") {
+                    let _ = host.commands().feedback(Text::literal(format!(
+                        "La Galerie Éclipse est déjà ouverte en {}, {}, {}. /eklipse galerie force pour la reconstruire ici.",
+                        o[0], o[1], o[2]
+                    )));
+                } else {
+                    let o = [pos[0] as i32 + 2, pos[1] as i32, pos[2] as i32 + 2];
+                    build_gallery(host, o);
+                    broadcast(host, &format!("La Galerie Éclipse a ouvert en {}, {}, {}. Ouverte 24h/24. Pour toujours.", o[0], o[1], o[2]));
+                }
             }
             "reserve" => {
                 if let (Some(p), Some(n)) = (player, name.clone()) {
@@ -365,6 +387,14 @@ impl Hooks for Mod {
                 }
             }
             "clients" => {
+                let already = with_state(|s| s.clients_spawned);
+                if already >= MAX_CLIENTS {
+                    let _ = host.commands().feedback(Text::literal(
+                        "La Galerie est pleine. Les clients déjà là suffisent.".to_owned(),
+                    ));
+                    return Flow::Cancel;
+                }
+                with_state(|s| s.clients_spawned += 3);
                 for i in 0..3 {
                     run(host, &format!(
                         "summon project_eklipse:client_penguin {} {} {} {{PersistenceRequired:1b}}",
@@ -435,9 +465,17 @@ impl Hooks for Mod {
             });
         }
         if tick % 900 == 0 {
-            let in_reserve = with_state(|s| !s.in_reserve.is_empty());
-            if in_reserve {
-                broadcast(host, "[Interphone] Nous rappelons à nos clients que la Galerie ne ferme jamais.");
+            let line = with_state(|s| {
+                if s.in_reserve.is_empty() {
+                    None
+                } else {
+                    let line = whisper(s.whisper_index);
+                    s.whisper_index += 1;
+                    Some(line)
+                }
+            });
+            if let Some(line) = line {
+                broadcast(host, line);
             }
         }
     }

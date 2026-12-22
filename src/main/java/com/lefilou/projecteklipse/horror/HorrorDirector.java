@@ -30,13 +30,34 @@ public final class HorrorDirector {
 			"§8[Interphone] §7Votre carte de fidélité a été lue. Par quelqu'un d'autre.",
 			"§8[Interphone] §7Promotion du jour : une étiquette offerte. Introuvable.",
 			"§8[Interphone] §7Les clients vous remercient de ne pas courir.",
-			"§8[Interphone] §7Fermeture dans : jamais."};
+			"§8[Interphone] §7Fermeture dans : jamais.",
+			"§8[Interphone] §7Le client derrière vous n'existe pas. Ne vérifiez pas.",
+			"§8[Interphone] §7Vos pas ont été comptés. Il y en a trop.",
+			"§8[Interphone] §7La caisse connaît votre nom. Elle l'a appris toute seule.",
+			"§8[Interphone] §7Éclipse totale dans : bientôt. Toujours bientôt."};
 
 	private HorrorDirector() {
 	}
 
 	public static void register() {
 		ModSounds.register();
+	}
+
+	/** Nouveau serveur : aucun état de l'ancien monde ne survit. */
+	public static void reset() {
+		ENTERED_AT.clear();
+		tickCounter = 0;
+		penguinsSpawned = 0;
+	}
+
+	public static void onDisconnect(java.util.UUID playerId) {
+		ENTERED_AT.remove(playerId);
+	}
+
+	/** Un client du régisseur est mort : la place se libère, sinon
+	 *  plus aucun client n'arrivait après 12 spawns, pour toujours. */
+	public static void onPenguinDeath() {
+		penguinsSpawned = Math.max(0, penguinsSpawned - 1);
 	}
 
 	public static void onEnterReserve(ServerPlayer player) {
@@ -46,9 +67,19 @@ public final class HorrorDirector {
 	}
 
 	public static void onExitReserve(ServerPlayer player) {
-		ENTERED_AT.remove(player.getUUID());
-		HorrorFiles.onExitReserve(player.getGameProfile().name());
+		Long entered = ENTERED_AT.remove(player.getUUID());
+		long seconds = entered == null ? 0
+				: Math.max(0, (player.level().getGameTime() - entered) / 20);
+		HorrorFiles.onExitReserve(player.getGameProfile().name(), seconds);
 		CompanionServer.emit("message", "Tu as payé. Pour cette fois.");
+	}
+
+	/** Étiquette arrachée : les écrans et le journal le savent aussi. */
+	public static void onTagTaken(ServerPlayer player, int tags, int required) {
+		CompanionServer.emit("message",
+				"Étiquette " + tags + "/" + required + ". Les clients ont entendu.");
+		HorrorFiles.appendJournal(player.getGameProfile().name()
+				+ " a arraché une étiquette (" + tags + "/" + required + ").");
 	}
 
 	/** Un client a hurlé son appel caisse : l'éclipse avance. */
@@ -56,6 +87,7 @@ public final class HorrorDirector {
 		player.sendSystemMessage(Component.literal(
 				"§b[Interphone] §7Le client " + player.getGameProfile().name()
 						+ " est demandé à la caisse. Immédiatement."));
+		level.playSound(null, pos, ModSounds.SCREAMER_STING, SoundSource.HOSTILE, 1.0f, 1.0f);
 		HorrorFiles.onScreamer(player.getGameProfile().name());
 		CompanionServer.emit("screamer", "APPEL CAISSE : " + player.getGameProfile().name());
 		EclipseCycle.advance(level.getServer(),
@@ -103,6 +135,21 @@ public final class HorrorDirector {
 			if (tickCounter % 200 == 0) {
 				reserve.playSound(null, player.blockPosition(),
 						ModSounds.MUZAK_HUM, SoundSource.AMBIENT, 0.25f, 0.94f);
+			}
+			// Grésillement des plafonniers, au-dessus de la tête.
+			if (tickCounter % 340 == 0 && reserve.getRandom().nextInt(2) == 0) {
+				reserve.playSound(null, player.blockPosition().above(4),
+						ModSounds.FLUORESCENT_BUZZ, SoundSource.AMBIENT, 0.35f,
+						0.9f + reserve.getRandom().nextFloat() * 0.2f);
+			}
+			// Des pas, juste derrière. Il n'y a personne. Bien sûr.
+			if (inside > 900 && tickCounter % 1100 == 500
+					&& reserve.getRandom().nextInt(2) == 0) {
+				var look = player.getLookAngle();
+				var behind = player.blockPosition().offset(
+						(int) Math.round(-look.x * 3), 0, (int) Math.round(-look.z * 3));
+				reserve.playSound(null, behind,
+						ModSounds.FOOTSTEPS_BEHIND, SoundSource.HOSTILE, 0.8f, 0.95f);
 			}
 			// Les clients arrivent quand l'éclipse n'est plus Claire.
 			if (inside > 600 && tickCounter % 500 == 0 && penguinsSpawned < 12

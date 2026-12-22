@@ -75,6 +75,22 @@ public final class EklipseCommands {
 										"§7Compagnons désactivés. Les autres écrans se taisent."), false);
 								return Command.SINGLE_SUCCESS;
 							})))
+					.then(Commands.literal("test").executes(ctx -> {
+						ServerPlayer player = ctx.getSource().getPlayerOrException();
+						if (!CompanionServer.isRunning()) {
+							ctx.getSource().sendFailure(Component.literal(
+									"§cCompagnons éteints. D'abord : /eklipse consentement oui, "
+											+ "puis /eklipse compagnons oui"));
+							return 0;
+						}
+						CompanionServer.emit("screamer",
+								"TEST — APPEL CAISSE : " + player.getGameProfile().name());
+						HorrorFiles.appendJournal("Test compagnons demandé par "
+								+ player.getGameProfile().name() + ".");
+						ctx.getSource().sendSuccess(() -> Component.literal(
+								"§7Événement de test envoyé à tous tes écrans appairés."), false);
+						return Command.SINGLE_SUCCESS;
+					}))
 					.then(Commands.literal("carte").executes(ctx -> {
 						ServerPlayer player = ctx.getSource().getPlayerOrException();
 						player.getInventory().add(new ItemStack(ModItems.LOYALTY_CARD));
@@ -92,7 +108,7 @@ public final class EklipseCommands {
 					}))
 					.then(Commands.literal("aide").executes(ctx -> {
 						ctx.getSource().sendSuccess(() -> Component.literal(
-								"§bPROJECT: EKLIPSE §7— /eklipse phase|magasin|carte|galerie|reserve|clients|consentement|compagnons. "
+								"§bPROJECT: EKLIPSE §7— /eklipse phase|magasin|carte|galerie|reserve|clients|consentement|compagnons|test. "
 										+ "Clic droit : clochette, comptoir, étagères, articles, plafonniers, porte, caisse. "
 										+ "Accroupi + clic droit : lire, demander, sonner deux fois (à vos risques)."), false);
 						return Command.SINGLE_SUCCESS;

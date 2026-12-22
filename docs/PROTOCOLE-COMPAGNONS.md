@@ -32,8 +32,9 @@ Réponse `/events` :
 
 | Type | Quand | Réaction conseillée |
 |---|---|---|
-| `screamer` | Un pingouin-client hurle son appel caisse | Plein écran noir + message, vibration longue, son |
-| `message` | Entrée/sortie de la Réserve, annonces interphone | Affichage discret, vibration courte |
+| `screamer` | Un pingouin-client hurle son appel caisse, ou `/eklipse test` | Plein écran noir + flash glitch, vibration longue, son |
+| `message` | Entrée/sortie de la Réserve, étiquette arrachée, annonces | Affichage discret, vibration courte |
+| `phase` | Changement de phase d'éclipse | Affichage bleu froid, double vibration courte |
 
 ## Clients fournis
 
@@ -41,12 +42,12 @@ Réponse `/events` :
   (Java 25, aucune dépendance). Affiche chaque événement en plein écran
   sur **tous** les moniteurs détectés.
   `java EklipseCompanion.java <ip-du-pc-minecraft> <code>`
-- **Android** : `companion-android/.../MainActivity.kt`, squelette
-  fonctionnel à intégrer dans un projet Android (minSdk 26,
-  permissions INTERNET + VIBRATE).
+- **Android** : projet complet dans `companion-android/`
+  (Android Studio ou `./gradlew assembleDebug`, minSdk 26,
+  permissions INTERNET + VIBRATE + WAKE_LOCK, aucune dépendance).
 - **iOS** : ouvrir `http://<ip-du-pc>:8765` dans Safari, entrer le code.
-  Pas d'appli installable, mais affichage plein écran + vibration
-  quand le navigateur l'autorise.
+  Pas d'appli installable, mais plein écran, écran gardé allumé,
+  son WebAudio et vibration quand le navigateur l'autorise.
 
 ## Sécurité
 

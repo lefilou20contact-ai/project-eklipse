@@ -1,0 +1,7 @@
+// Compagnon Android PROJECT: EKLIPSE — projet complet, compilable
+// avec Android Studio ou ./gradlew assembleDebug (wrapper à générer
+// une fois avec `gradle wrapper`, ou ouvrir dans Android Studio).
+plugins {
+    id "com.android.application" version "8.7.3" apply false
+    id "org.jetbrains.kotlin.android" version "2.0.21" apply false
+}

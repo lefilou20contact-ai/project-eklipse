@@ -43,6 +43,16 @@ public final class ReserveBuilder {
 	private ReserveBuilder() {
 	}
 
+	/** Nouveau serveur / nouveau monde : les cellules « déjà
+	 *  construites » de l'ancien monde ne doivent pas empêcher la
+	 *  construction dans le nouveau (sol absent, chute assurée). */
+	public static void reset() {
+		BUILT_CELLS.clear();
+		QUEUED_CELLS.clear();
+		QUEUE.clear();
+		buildingColumn = -1;
+	}
+
 	private static long cellKey(int cx, int cz) {
 		return ((long) cx << 32) | (cz & 0xffffffffL);
 	}
@@ -64,7 +74,9 @@ public final class ReserveBuilder {
 						continue;
 					}
 					long key = cellKey(pcx + dx, pcz + dz);
-					if (!BUILT_CELLS.contains(key) && QUEUED_CELLS.add(key)) {
+					// File bornée : une téléportation lointaine répétée ne
+					// doit pas accumuler des milliers de cellules en attente.
+					if (QUEUE.size() < 128 && !BUILT_CELLS.contains(key) && QUEUED_CELLS.add(key)) {
 						QUEUE.addLast(key);
 					}
 				}

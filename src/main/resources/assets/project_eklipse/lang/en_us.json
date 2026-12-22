@@ -18,5 +18,9 @@
   "subtitles.project_eklipse.intercom_chime": "Intercom chime",
   "menu.project_eklipse.tagline": "The Gallery is open. Forever. Do not stare at the other customers.",
   "menu.project_eklipse.pause": "The Gallery is watching you. Resume whenever you like.",
-  "menu.project_eklipse.title": "PROJECT: EKLIPSE — The Eclipse Gallery"
+  "menu.project_eklipse.title": "PROJECT: EKLIPSE — The Eclipse Gallery",
+  "subtitles.project_eklipse.fluorescent_buzz": "A ceiling light buzzes",
+  "subtitles.project_eklipse.footsteps_behind": "Footsteps, right behind you",
+  "subtitles.project_eklipse.screamer_sting": "The eclipse tears open",
+  "menu.project_eklipse.death": "The Gallery keeps you. Come back whenever. It never closes."
 }

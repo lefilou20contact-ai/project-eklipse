@@ -1,5 +1,42 @@
 # Changelog
 
+## v0.5.0 — Stabilité et compagnons complets (22 décembre 2026)
+
+Audit point par point contre le prompt d'origine d'Alexandre.
+Fabric : ajouts poussés + stabilité en priorité. Horizon :
+stabilité uniquement, aucun nouvel asset, parcours de test protégé.
+
+- **Fabric, stabilité** : l'état statique (magasin, cellules de la
+  Réserve, cycle d'éclipse, régisseur, serveur compagnon) est remis
+  à zéro à l'arrêt du serveur — rouvrir un autre monde en solo ne
+  donne plus une Réserve sans sol ni un magasin absent. Écritures
+  du dossier dédié et génération d'image hors du thread serveur
+  (plus d'à-coup FPS sur petit PC). Serveur compagnon durci : code
+  d'appairage comparé exactement, timeouts, échappement JSON
+  complet, anciens événements purgés au redémarrage. File de
+  construction de la Réserve bornée, port compagnon validé,
+  génération du magasin protégée contre les échecs, clients du
+  régisseur renouvelés après leur mort (avant : 12 maximum, pour
+  toujours).
+- **Fabric, horreur** : 3 sons synthétisés (grésillement de
+  plafonnier, pas juste derrière toi, déchirure d'éclipse sur
+  appel caisse), 8 murmures interphone, ticket de caisse imprimé
+  dans le dossier dédié avec le temps passé en Réserve, notes
+  d'entrée variées, étiquettes annoncées aux écrans appairés,
+  écran de mort habillé aux couleurs de la Galerie, commande
+  `/eklipse test` pour vérifier ses écrans.
+- **Compagnons** : PC multi-écran avec flash glitch et bip sur
+  appel caisse, couleurs par type d'événement ; Android devient
+  un projet complet compilable (manifest, Gradle, écran gardé
+  allumé, IP/code mémorisés, bouton d'arrêt, flash) au lieu d'un
+  squelette ; page iOS/navigateur avec plein écran, Wake Lock,
+  son WebAudio et statut de connexion.
+- **Horizon, robustesse** : `/eklipse galerie` ne reconstruit plus
+  le magasin en double (`force` pour reconstruire), plafond de
+  12 clients invoqués, étiquettes plafonnées à 5 (pas de farm),
+  murmures interphone en rotation, versions Fabric/Horizon
+  resynchronisées en 0.5.0, 7 tests de logique.
+
 ## v0.4.1 — Optimisation petit PC (22 décembre 2026)
 
 Ciblé sur le PC de test d'Alexandre : Celeron N3350, ~4 Go de RAM,

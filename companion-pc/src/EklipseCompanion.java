@@ -1,4 +1,5 @@
 import java.awt.Color;
+import java.awt.Toolkit;
 import java.awt.Font;
 import java.awt.GraphicsDevice;
 import java.awt.GraphicsEnvironment;
@@ -118,11 +119,16 @@ public class EklipseCompanion {
 		}
 	}
 
-	/** Plein écran sur chaque moniteur, fond noir, texte jaune. Fermeture auto. */
+	/** Plein écran sur chaque moniteur, fond noir, texte jaune. Fermeture auto.
+	 *  Screamer : flash glitch bref + bip système, sur TOUS les écrans
+	 *  (prompt d'origine : les effets aussi sur les autres moniteurs). */
 	private static void showOnAllScreens(String type, String message) {
 		SwingUtilities.invokeLater(() -> {
 			hideAll();
 			boolean screamer = "screamer".equals(type);
+			if (screamer) {
+				Toolkit.getDefaultToolkit().beep();
+			}
 			for (GraphicsDevice screen : GraphicsEnvironment
 					.getLocalGraphicsEnvironment().getScreenDevices()) {
 				Rectangle bounds = screen.getDefaultConfiguration().getBounds();
@@ -133,12 +139,31 @@ public class EklipseCompanion {
 				JLabel label = new JLabel(screamer ? "🐧 " + message : message,
 						SwingConstants.CENTER);
 				label.setFont(new Font(Font.MONOSPACED, Font.BOLD, screamer ? 72 : 40));
-				label.setForeground(screamer ? Color.WHITE : new Color(232, 217, 138));
+				label.setForeground(screamer ? Color.WHITE
+						: "phase".equals(type) ? new Color(191, 217, 232)
+						: new Color(232, 217, 138));
 				label.setOpaque(true);
 				label.setBackground(Color.BLACK);
 				frame.add(label);
 				frame.setVisible(true);
 				WINDOWS.add(frame);
+			}
+			if (screamer) {
+				// Flash glitch : inversion brève, 4 sursauts, puis noir.
+				javax.swing.Timer flash = new javax.swing.Timer(110, null);
+				int[] step = {0};
+				flash.addActionListener(e -> {
+					boolean invert = step[0]++ % 2 == 0;
+					for (JFrame frame : WINDOWS) {
+						JLabel label = (JLabel) frame.getContentPane().getComponent(0);
+						label.setBackground(invert ? Color.WHITE : Color.BLACK);
+						label.setForeground(invert ? Color.BLACK : Color.WHITE);
+					}
+					if (step[0] >= 6) {
+						flash.stop();
+					}
+				});
+				flash.start();
 			}
 			javax.swing.Timer timer = new javax.swing.Timer(screamer ? 2500 : 4000,
 					e -> hideAll());

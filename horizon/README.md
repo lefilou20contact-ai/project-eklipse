@@ -1,6 +1,6 @@
 # PROJECT: EKLIPSE — version Horizon
 
-Portage Horizon de « La Galerie de l'Éclipse » (v0.4.0), le mod
+Portage Horizon de « La Galerie de l'Éclipse » (v0.5.0), le mod
 horreur d'Eklipse. Code, textures et sons originaux ; aucun dépôt
 repris de Mistral ou de ChatGPT.
 
@@ -68,8 +68,8 @@ Actions du 21 décembre 2026 (le workflow lançait `check` d'abord). `cargo hori
 en listant ce qu'un build plus récent casse.
 
 Un workflow GitHub Actions automatique est fourni dans
-`.github/workflows/horizon.yml` (déclenchement `workflow_dispatch`
-uniquement) : il installe Rust et l'outil, lance `build --wasm`, les tests,
+`.github/workflows/horizon.yml` (à chaque push sur `main`, comme
+Fabric) : il installe Rust et l'outil, lance `build --wasm`, les tests,
 `check`, puis publie le `.hmod` en artefact.
 
 ## Installer dans Horizon Launcher

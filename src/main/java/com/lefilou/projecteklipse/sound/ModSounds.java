@@ -11,6 +11,9 @@ public final class ModSounds {
 	public static final SoundEvent PENGUIN_MURMUR = register("penguin_murmur");
 	public static final SoundEvent MUZAK_HUM = register("muzak_hum");
 	public static final SoundEvent INTERCOM_CHIME = register("intercom_chime");
+	public static final SoundEvent FLUORESCENT_BUZZ = register("fluorescent_buzz");
+	public static final SoundEvent FOOTSTEPS_BEHIND = register("footsteps_behind");
+	public static final SoundEvent SCREAMER_STING = register("screamer_sting");
 
 	private ModSounds() {
 	}

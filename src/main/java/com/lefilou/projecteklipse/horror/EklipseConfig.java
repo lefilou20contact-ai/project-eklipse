@@ -78,7 +78,8 @@ public final class EklipseConfig {
 	public static int companionPort() {
 		load();
 		try {
-			return Integer.parseInt(PROPS.getProperty("compagnons_port", "8765"));
+			int port = Integer.parseInt(PROPS.getProperty("compagnons_port", "8765"));
+			return port >= 1024 && port <= 65535 ? port : 8765;
 		} catch (NumberFormatException e) {
 			return 8765;
 		}

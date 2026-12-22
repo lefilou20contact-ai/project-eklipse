@@ -103,6 +103,29 @@ impl EclipseCycle {
 /// Nombre d'étiquettes exigées par la caisse de sortie.
 pub const TAGS_REQUIRED: u32 = 5;
 
+/// Plafond de pingouins-clients invoqués par commande : stabilité
+/// d'abord (petit PC), jamais de foule qui fait chuter les FPS.
+pub const MAX_CLIENTS: u32 = 12;
+
+/// Murmures interphone de la Réserve, en rotation déterministe
+/// (mêmes textes que Fabric, aucun nouvel asset Horizon).
+pub const WHISPERS: [&str; 4] = [
+    "[Interphone] Votre carte de fidélité a été lue. Par quelqu'un d'autre.",
+    "[Interphone] Les clients vous remercient de ne pas courir.",
+    "[Interphone] Le client derrière vous n'existe pas. Ne vérifiez pas.",
+    "[Interphone] Fermeture dans : jamais.",
+];
+
+pub fn whisper(index: u64) -> &'static str {
+    WHISPERS[(index % WHISPERS.len() as u64) as usize]
+}
+
+/// Une étiquette de plus seulement si la caisse n'est pas déjà
+/// satisfaite : pas de farm infini d'étiquettes dans la Réserve.
+pub fn may_take_tag(tags_held: u32) -> bool {
+    tags_held < TAGS_REQUIRED
+}
+
 /// Résultat d'un clic droit sur un bloc interactif de la Galerie.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Interaction {
@@ -307,6 +330,17 @@ mod tests {
             companions_enabled: true
         }
         .may_emit());
+    }
+
+    #[test]
+    fn whispers_rotate_and_tags_are_capped() {
+        assert_eq!(whisper(0), WHISPERS[0]);
+        assert_eq!(whisper(4), WHISPERS[0]);
+        assert_ne!(whisper(1), whisper(2));
+        assert!(may_take_tag(0));
+        assert!(may_take_tag(TAGS_REQUIRED - 1));
+        assert!(!may_take_tag(TAGS_REQUIRED));
+        assert!(!may_take_tag(TAGS_REQUIRED + 10));
     }
 
     #[test]

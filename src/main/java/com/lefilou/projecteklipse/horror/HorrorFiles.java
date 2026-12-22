@@ -11,6 +11,8 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
 import javax.imageio.ImageIO;
 
 /**
@@ -24,7 +26,30 @@ public final class HorrorFiles {
 	private static final DateTimeFormatter STAMP =
 			DateTimeFormatter.ofPattern("yyyy-MM-dd_HH-mm-ss");
 
+	// Écritures et génération d'image hors du thread serveur :
+	// sur un petit PC, un PNG généré en plein tick se voit en FPS.
+	// File bornée et démon : jamais bloquante pour l'arrêt du jeu.
+	private static final ExecutorService IO = Executors.newSingleThreadExecutor(r -> {
+		Thread t = new Thread(r, "project-eklipse-files");
+		t.setDaemon(true);
+		return t;
+	});
+
 	private HorrorFiles() {
+	}
+
+	private static void async(Runnable task) {
+		try {
+			IO.execute(() -> {
+				try {
+					task.run();
+				} catch (RuntimeException e) {
+					ProjectEklipse.LOGGER.warn("Fichier PROJECT: EKLIPSE non écrit", e);
+				}
+			});
+		} catch (RuntimeException ignored) {
+			// File saturée/arrêtée : l'horreur attendra, le jeu non.
+		}
 	}
 
 	private static Path folderOrNull() {
@@ -50,7 +75,7 @@ public final class HorrorFiles {
 	}
 
 	/** Premier consentement : le dossier naît, avec un mot de bienvenue. */
-	public static void onConsentGranted(String playerName) {
+	public static void onConsentGrantedSync(String playerName) {
 		Path folder = folderOrNull();
 		if (folder == null) {
 			return;
@@ -63,10 +88,10 @@ public final class HorrorFiles {
 						+ "Tu peux tout supprimer, et retirer ton consentement\n"
 						+ "en jeu avec : /eklipse consentement non\n\n"
 						+ "Bonne visite, " + playerName + ". Les pingouins t'attendent.\n");
-		appendJournal("Consentement accordé par " + playerName + ". Le dossier existe maintenant.");
+		appendJournalSync("Consentement accordé par " + playerName + ". Le dossier existe maintenant.");
 	}
 
-	public static void appendJournal(String line) {
+	public static void appendJournalSync(String line) {
 		Path folder = folderOrNull();
 		if (folder == null) {
 			return;
@@ -85,31 +110,85 @@ public final class HorrorFiles {
 		}
 	}
 
-	public static void onEnterReserve(String playerName) {
+	public static void onEnterReserveSync(String playerName) {
 		Path folder = folderOrNull();
 		if (folder == null) {
 			return;
 		}
-		appendJournal(playerName + " est entré dans la Réserve.");
-		write(folder, "note_" + LocalDateTime.now().format(STAMP) + ".txt",
-				"Tu es entré.\n\n"
-						+ "Les néons grésillent toujours pareil, ici.\n"
+		appendJournalSync(playerName + " est entré dans la Réserve.");
+		String[] notes = {
+				"Tu es entré.\n\nLes néons grésillent toujours pareil, ici.\n"
 						+ "Si tu entends des pas qui ne sont pas les tiens,\n"
 						+ "ne te retourne pas tout de suite. Compte jusqu'à trois.\n"
-						+ "Le pingouin adore quand on compte.\n");
+						+ "Le pingouin adore quand on compte.\n",
+				"Encore toi.\n\nLa Réserve a gardé ton allée préférée.\n"
+						+ "Les articles ont été remis en place. Tous face au mur.\n"
+						+ "Sauf un.\n",
+				"Note du personnel :\n\nLe client " + playerName + " est revenu.\n"
+						+ "Ne pas le fixer. Le suivre seulement.\n"
+						+ "L'éclipse fera le reste.\n"};
+		write(folder, "note_" + LocalDateTime.now().format(STAMP) + ".txt",
+				notes[Math.floorMod(playerName.hashCode()
+						+ LocalDateTime.now().getDayOfYear(), notes.length)]);
 	}
 
-	public static void onScreamer(String playerName) {
+	public static void onScreamerSync(String playerName) {
 		Path folder = folderOrNull();
 		if (folder == null) {
 			return;
 		}
-		appendJournal("Un pingouin a hurlé sur " + playerName + ".");
+		appendJournalSync("Un pingouin a hurlé sur " + playerName + ".");
 		writeScreamerImage(folder);
 	}
 
 	public static void onExitReserve(String playerName) {
-		appendJournal(playerName + " est ressorti de la Réserve. Pour cette fois.");
+		onExitReserve(playerName, 0);
+	}
+
+	/** Sortie par la caisse : le ticket s'imprime dans le dossier dédié. */
+	public static void onExitReserveSync(String playerName, long secondsInside) {
+		appendJournalSync(playerName + " est ressorti de la Réserve. Pour cette fois.");
+		Path folder = folderOrNull();
+		if (folder == null) {
+			return;
+		}
+		String duration = secondsInside > 0
+				? (secondsInside / 60) + " min " + (secondsInside % 60) + " s"
+				: "inconnue (le temps ne passe pas pareil, ici)";
+		write(folder, "ticket_caisse_" + LocalDateTime.now().format(STAMP) + ".txt",
+				"GALERIE ÉCLIPSE — OUVERTE 24H/24\n"
+						+ "--------------------------------\n"
+						+ "Client        : " + playerName + "\n"
+						+ "Articles      : 5 étiquettes de prix\n"
+						+ "Temps en Réserve : " + duration + "\n"
+						+ "Total         : payé. Pour cette fois.\n"
+						+ "--------------------------------\n"
+						+ "Merci de votre visite.\n"
+						+ "La Galerie ne ferme jamais.\n"
+						+ "Revenez quand vous voulez.\n"
+						+ "Vous reviendrez.\n");
+	}
+
+	// Entrées publiques : toujours asynchrones, consentement vérifié
+	// au moment de l'écriture (folderOrNull), jamais bloquantes.
+	public static void onConsentGranted(String playerName) {
+		async(() -> onConsentGrantedSync(playerName));
+	}
+
+	public static void appendJournal(String line) {
+		async(() -> appendJournalSync(line));
+	}
+
+	public static void onEnterReserve(String playerName) {
+		async(() -> onEnterReserveSync(playerName));
+	}
+
+	public static void onScreamer(String playerName) {
+		async(() -> onScreamerSync(playerName));
+	}
+
+	public static void onExitReserve(String playerName, long secondsInside) {
+		async(() -> onExitReserveSync(playerName, secondsInside));
 	}
 
 	/** Image générée procéduralement : un pingouin, dans le noir, qui regarde. */

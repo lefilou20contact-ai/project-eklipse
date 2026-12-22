@@ -33,6 +33,14 @@ public final class StoreGenerator {
 		return storeOrigin;
 	}
 
+	/** Nouveau serveur / nouveau monde : on repart de zéro. Sans ça,
+	 *  rouvrir un autre monde en solo gardait l'ancien magasin en
+	 *  mémoire et ne générait rien dans le nouveau. */
+	public static void reset() {
+		storeOrigin = null;
+		checked = false;
+	}
+
 	public static void ensureStore(MinecraftServer server) {
 		if (checked) {
 			return;
@@ -50,7 +58,14 @@ public final class StoreGenerator {
 			ProjectEklipse.LOGGER.info("Galerie Éclipse déjà présente en {}", origin);
 			return;
 		}
-		build(overworld, origin);
+		try {
+			build(overworld, origin);
+		} catch (RuntimeException e) {
+			// Une génération qui échoue ne doit jamais faire planter
+			// le serveur ni boucler à chaque tick.
+			ProjectEklipse.LOGGER.error("Génération de la Galerie Éclipse échouée", e);
+			return;
+		}
 		for (ServerPlayer player : server.getPlayerList().getPlayers()) {
 			player.sendSystemMessage(Component.literal(
 					"§bLa Galerie Éclipse a ouvert près du spawn. §7Ouverte 24h/24. Pour toujours. §8("

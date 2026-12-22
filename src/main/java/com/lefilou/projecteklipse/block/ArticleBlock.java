@@ -1,5 +1,6 @@
 package com.lefilou.projecteklipse.block;
 
+import com.lefilou.projecteklipse.horror.HorrorDirector;
 import com.lefilou.projecteklipse.item.ModItems;
 import com.lefilou.projecteklipse.sound.ModSounds;
 import net.minecraft.server.level.ServerLevel;
@@ -45,6 +46,7 @@ public class ArticleBlock extends Block {
 			}
 			level.setBlock(pos, ModBlocks.AISLE_SHELF.defaultBlockState(), Block.UPDATE_ALL);
 			int tags = ReserveDimension.countTags(serverPlayer);
+			HorrorDirector.onTagTaken(serverPlayer, tags, ReserveDimension.TAGS_REQUIRED);
 			serverPlayer.sendSystemMessage(Component.literal(
 					"§bÉtiquette arrachée. §7" + tags + "/" + ReserveDimension.TAGS_REQUIRED
 							+ (tags >= ReserveDimension.TAGS_REQUIRED

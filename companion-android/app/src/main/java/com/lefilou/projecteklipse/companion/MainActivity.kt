@@ -1,37 +1,42 @@
 package com.lefilou.projecteklipse.companion
 
 import android.app.Activity
+import android.content.Context
 import android.graphics.Color
 import android.os.Bundle
 import android.os.VibrationEffect
 import android.os.Vibrator
 import android.view.Gravity
+import android.view.WindowManager
 import android.widget.Button
 import android.widget.EditText
 import android.widget.LinearLayout
 import android.widget.TextView
 import org.json.JSONObject
+import java.net.HttpURLConnection
 import java.net.URL
 import kotlin.concurrent.thread
 
 /**
- * Compagnon Android PROJECT: EKLIPSE (squelette fonctionnel).
+ * Compagnon Android PROJECT: EKLIPSE.
  *
  * Le joueur saisit l'IP du PC Minecraft et le code d'appairage affiché
- * en jeu (/eklipse compagnons oui). L'appli interroge le serveur
- * d'événements du mod en réseau local (docs/PROTOCOLE-COMPAGNONS.md)
- * et réagit : plein écran noir, message, vibrations sur screamer.
- *
- * À construire avec Android Studio / Gradle Android (non inclus ici :
- * ce squelette est prêt à coller dans un projet Android vide,
- * minSdk 26, permission INTERNET + VIBRATE).
+ * en jeu (/eklipse consentement oui, puis /eklipse compagnons oui).
+ * L'appli interroge le serveur d'événements du mod en réseau local
+ * (docs/PROTOCOLE-COMPAGNONS.md) et réagit : plein écran, flash et
+ * vibrations sur appel caisse, affichage des phases d'éclipse.
+ * Écran gardé allumé pendant la session, IP/code mémorisés,
+ * bouton d'arrêt. Aucune donnée ne quitte le réseau local.
  */
 class MainActivity : Activity() {
-    private var since = 0L
-    private var running = false
+    @Volatile private var since = 0L
+    @Volatile private var running = false
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+        val prefs = getSharedPreferences("eklipse", Context.MODE_PRIVATE)
+
         val layout = LinearLayout(this).apply {
             orientation = LinearLayout.VERTICAL
             gravity = Gravity.CENTER
@@ -44,34 +49,80 @@ class MainActivity : Activity() {
             setTextColor(Color.rgb(232, 217, 138))
             gravity = Gravity.CENTER
         }
-        val ipField = EditText(this).apply { hint = "IP du PC (ex. 192.168.1.42)" }
-        val codeField = EditText(this).apply { hint = "Code d'appairage (6 chiffres)" }
+        val ipField = EditText(this).apply {
+            hint = "IP du PC (ex. 192.168.1.42)"
+            setText(prefs.getString("ip", ""))
+            setTextColor(Color.WHITE)
+            setHintTextColor(Color.GRAY)
+        }
+        val codeField = EditText(this).apply {
+            hint = "Code d'appairage (6 chiffres)"
+            setText(prefs.getString("code", ""))
+            setTextColor(Color.WHITE)
+            setHintTextColor(Color.GRAY)
+        }
         val message = TextView(this).apply {
             text = "Il sait que tu es là."
-            textSize = 22f
+            textSize = 24f
             setTextColor(Color.rgb(232, 217, 138))
             gravity = Gravity.CENTER
         }
-        val button = Button(this).apply {
-            text = "S'appairer"
-            setOnClickListener {
-                if (!running) {
-                    running = true
-                    pollLoop(ipField.text.toString().trim(), codeField.text.toString().trim(), message)
+        val status = TextView(this).apply {
+            text = "En attente d'appairage."
+            textSize = 14f
+            setTextColor(Color.GRAY)
+            gravity = Gravity.CENTER
+        }
+        val button = Button(this).apply { text = "S'appairer" }
+        button.setOnClickListener {
+            if (running) {
+                running = false
+                button.text = "S'appairer"
+                status.text = "Arrêté. Les autres écrans se taisent."
+            } else {
+                val ip = ipField.text.toString().trim()
+                val code = codeField.text.toString().trim()
+                if (ip.isEmpty() || code.length != 6) {
+                    status.text = "IP du PC et code à 6 chiffres requis."
+                    return@setOnClickListener
                 }
+                prefs.edit().putString("ip", ip).putString("code", code).apply()
+                running = true
+                since = 0L
+                button.text = "Arrêter"
+                status.text = "Connecté. Écran gardé allumé."
+                pollLoop(ip, code, layout, message, status)
             }
         }
         layout.addView(title); layout.addView(ipField); layout.addView(codeField)
-        layout.addView(button); layout.addView(message)
+        layout.addView(button); layout.addView(message); layout.addView(status)
         setContentView(layout)
     }
 
-    private fun pollLoop(host: String, code: String, message: TextView) {
+    override fun onDestroy() {
+        running = false
+        super.onDestroy()
+    }
+
+    private fun pollLoop(
+        host: String, code: String,
+        layout: LinearLayout, message: TextView, status: TextView
+    ) {
         thread {
             while (running) {
                 try {
-                    val body = URL("http://$host:8765/events?code=$code&since=$since")
-                        .readText()
+                    val conn = URL("http://$host:8765/events?code=$code&since=$since")
+                        .openConnection() as HttpURLConnection
+                    conn.connectTimeout = 3000
+                    conn.readTimeout = 3000
+                    if (conn.responseCode == 403) {
+                        runOnUiThread {
+                            status.text = "Code invalide. Vérifie le code affiché en jeu."
+                        }
+                        Thread.sleep(3000)
+                        continue
+                    }
+                    val body = conn.inputStream.bufferedReader().readText()
                     val json = JSONObject(body)
                     since = json.optLong("last", since)
                     val events = json.optJSONArray("events")
@@ -83,18 +134,45 @@ class MainActivity : Activity() {
                             runOnUiThread {
                                 message.text = if (type == "screamer") "🐧 $text" else text
                                 message.setTextColor(
-                                    if (type == "screamer") Color.WHITE
-                                    else Color.rgb(232, 217, 138))
+                                    when (type) {
+                                        "screamer" -> Color.WHITE
+                                        "phase" -> Color.rgb(191, 217, 232)
+                                        else -> Color.rgb(232, 217, 138)
+                                    }
+                                )
+                                if (type == "phase") status.text = "Phase : $text"
                             }
-                            if (type == "screamer") vibrate(longArrayOf(0, 300, 100, 300, 100, 600))
-                            else if (type == "message") vibrate(longArrayOf(0, 200))
+                            when (type) {
+                                "screamer" -> {
+                                    vibrate(longArrayOf(0, 300, 100, 300, 100, 600))
+                                    flash(layout)
+                                }
+                                "message" -> vibrate(longArrayOf(0, 200))
+                                "phase" -> vibrate(longArrayOf(0, 80, 60, 80))
+                            }
                         }
                     }
                 } catch (e: Exception) {
+                    runOnUiThread {
+                        if (running) status.text = "Connexion perdue, nouvel essai…"
+                    }
                     Thread.sleep(3000)
                 }
                 Thread.sleep(700)
             }
+        }
+    }
+
+    /** Flash glitch bref sur appel caisse, comme sur les écrans PC. */
+    private fun flash(layout: LinearLayout) {
+        thread {
+            repeat(3) {
+                runOnUiThread { layout.setBackgroundColor(Color.WHITE) }
+                Thread.sleep(110)
+                runOnUiThread { layout.setBackgroundColor(Color.BLACK) }
+                Thread.sleep(110)
+            }
+            runOnUiThread { layout.setBackgroundColor(Color.rgb(12, 10, 4)) }
         }
     }
 
