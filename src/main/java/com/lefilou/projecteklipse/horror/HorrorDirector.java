@@ -26,6 +26,11 @@ public final class HorrorDirector {
 	private static final Map<UUID, Long> ENTERED_AT = new HashMap<>();
 	private static int tickCounter;
 	private static int penguinsSpawned;
+	private static final String[] WHISPERS = {
+			"§8[Interphone] §7Votre carte de fidélité a été lue. Par quelqu'un d'autre.",
+			"§8[Interphone] §7Promotion du jour : une étiquette offerte. Introuvable.",
+			"§8[Interphone] §7Les clients vous remercient de ne pas courir.",
+			"§8[Interphone] §7Fermeture dans : jamais."};
 
 	private HorrorDirector() {
 	}
@@ -64,6 +69,14 @@ public final class HorrorDirector {
 		if (reserve == null) {
 			return;
 		}
+		// Construction étalée de la Réserve : budget fixe par tick,
+		// jamais de rafale de milliers de blocs sur un petit PC.
+		ReserveBuilder.tick(reserve);
+		// Le reste (ambiance, spawns, annonces) n'a pas besoin de
+		// tourner 20 fois par seconde : 4 fois suffit, invisible en jeu.
+		if (tickCounter % 5 != 0) {
+			return;
+		}
 		for (ServerPlayer player : server.getPlayerList().getPlayers()) {
 			if (!ReserveDimension.isReserve(player.level())) {
 				// Dans la Galerie : musique d'ascenseur et interphone, de loin en loin.
@@ -99,13 +112,8 @@ public final class HorrorDirector {
 			}
 			if (inside > 1200 && tickCounter % 900 == 0
 					&& reserve.getRandom().nextInt(2) == 0) {
-				String[] whispers = {
-						"§8[Interphone] §7Votre carte de fidélité a été lue. Par quelqu'un d'autre.",
-						"§8[Interphone] §7Promotion du jour : une étiquette offerte. Introuvable.",
-						"§8[Interphone] §7Les clients vous remercient de ne pas courir.",
-						"§8[Interphone] §7Fermeture dans : jamais."};
 				player.sendSystemMessage(Component.literal(
-						whispers[reserve.getRandom().nextInt(whispers.length)]));
+						WHISPERS[reserve.getRandom().nextInt(WHISPERS.length)]));
 				reserve.playSound(null, player.blockPosition(),
 						ModSounds.PENGUIN_MURMUR, SoundSource.HOSTILE, 0.6f, 0.7f);
 			}

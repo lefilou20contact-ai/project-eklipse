@@ -65,17 +65,22 @@ public class EclipseLampBlock extends Block {
 					level.setBlock(pos, state.setValue(LIT, true), Block.UPDATE_CLIENTS);
 				}
 			}
+			// Petit PC : chaque bascule 15 -> 1 force un recalcul
+			// d'éclairage et un remaillage de chunk. On garde le
+			// grésillement, mais rare : avant, en Partielle, un
+			// plafonnier éteint se rallumait au random tick suivant,
+			// donc des centaines de bascules par minute dans la Réserve.
 			case PARTIELLE -> {
-				if (lit && random.nextInt(40) == 0) {
+				if (lit && random.nextInt(300) == 0) {
 					level.setBlock(pos, state.setValue(LIT, false), Block.UPDATE_CLIENTS);
-				} else if (!lit) {
+				} else if (!lit && random.nextInt(30) == 0) {
 					level.setBlock(pos, state.setValue(LIT, true), Block.UPDATE_CLIENTS);
 				}
 			}
 			case TOTALE -> {
-				if (lit && random.nextInt(6) == 0) {
+				if (lit && random.nextInt(80) == 0) {
 					level.setBlock(pos, state.setValue(LIT, false), Block.UPDATE_CLIENTS);
-				} else if (!lit && random.nextInt(10) == 0) {
+				} else if (!lit && random.nextInt(80) == 0) {
 					level.setBlock(pos, state.setValue(LIT, true), Block.UPDATE_CLIENTS);
 				}
 			}

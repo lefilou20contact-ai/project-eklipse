@@ -65,6 +65,17 @@ public final class StoreGenerator {
 		}
 	}
 
+	/** Pose seulement si différent : évite éclairage/maillage inutiles. */
+	private static final BlockPos.MutableBlockPos CURSOR = new BlockPos.MutableBlockPos();
+
+	private static void setIfDifferent(ServerLevel level, BlockPos o, int x, int y, int z,
+			BlockState state) {
+		CURSOR.set(o.getX() + x, o.getY() + y, o.getZ() + z);
+		if (level.getBlockState(CURSOR) != state) {
+			level.setBlock(CURSOR, state, 2);
+		}
+	}
+
 	private static void build(ServerLevel level, BlockPos o) {
 		BlockState wall = ModBlocks.GALLERY_WALL.defaultBlockState();
 		BlockState floor = ModBlocks.COLD_FLOOR.defaultBlockState();
@@ -78,7 +89,7 @@ public final class StoreGenerator {
 		for (int x = 0; x < WIDTH; x++) {
 			for (int z = 0; z < DEPTH; z++) {
 				boolean border = x == 0 || z == 0 || x == WIDTH - 1 || z == DEPTH - 1;
-				level.setBlock(o.offset(x, 0, z), floor, 2);
+				setIfDifferent(level, o, x, 0, z, floor);
 				for (int y = 1; y <= HEIGHT; y++) {
 					BlockState state = air;
 					if (border) {
@@ -86,10 +97,10 @@ public final class StoreGenerator {
 						boolean door = z == 0 && x == WIDTH / 2 && y <= 3;
 						state = door ? air : (window ? glass : wall);
 					}
-					level.setBlock(o.offset(x, y, z), state, 2);
+					setIfDifferent(level, o, x, y, z, state);
 				}
 				BlockState ceil = (x % 4 == 2 && z % 4 == 2) ? lamp : ceiling;
-				level.setBlock(o.offset(x, HEIGHT + 1, z), ceil, 2);
+				setIfDifferent(level, o, x, HEIGHT + 1, z, ceil);
 			}
 		}
 		// Allées impeccables, articles bien rangés. Trop bien rangés.
@@ -100,24 +111,24 @@ public final class StoreGenerator {
 					continue;
 				}
 				for (int y = 1; y <= 3; y++) {
-					level.setBlock(o.offset(x, y, z),
-							y == 2 && x % 5 == 0 ? article : shelf, 2);
+					setIfDifferent(level, o, x, y, z,
+							y == 2 && x % 5 == 0 ? article : shelf);
 				}
 			}
 		}
 		// Comptoir + clochette, près de l'entrée.
 		for (int x = WIDTH / 2 - 3; x <= WIDTH / 2 + 3; x++) {
-			level.setBlock(o.offset(x, 1, 2),
-					ModBlocks.CHECKOUT_COUNTER.defaultBlockState(), 2);
+			setIfDifferent(level, o, x, 1, 2,
+					ModBlocks.CHECKOUT_COUNTER.defaultBlockState());
 		}
-		level.setBlock(o.offset(WIDTH / 2, 2, 2),
-				ModBlocks.SERVICE_BELL.defaultBlockState(), 2);
+		setIfDifferent(level, o, WIDTH / 2, 2, 2,
+				ModBlocks.SERVICE_BELL.defaultBlockState());
 		// Au fond : la porte de la réserve. Elle ne s'ouvre qu'en éclipse totale.
-		level.setBlock(o.offset(WIDTH / 2, 1, DEPTH - 1),
-				ModBlocks.RESERVE_DOOR.defaultBlockState(), 2);
-		level.setBlock(o.offset(WIDTH / 2, 2, DEPTH - 1),
-				ModBlocks.RESERVE_DOOR.defaultBlockState(), 2);
-		level.setBlock(o.offset(WIDTH / 2, 3, DEPTH - 1), wall, 2);
+		setIfDifferent(level, o, WIDTH / 2, 1, DEPTH - 1,
+				ModBlocks.RESERVE_DOOR.defaultBlockState());
+		setIfDifferent(level, o, WIDTH / 2, 2, DEPTH - 1,
+				ModBlocks.RESERVE_DOOR.defaultBlockState());
+		setIfDifferent(level, o, WIDTH / 2, 3, DEPTH - 1, wall);
 		// Mannequins pingouins en vitrine. Ils ne bougent pas. Normalement.
 		for (int i = -1; i <= 1; i += 2) {
 			var mannequin = ModEntities.CLIENT_PENGUIN.create(level, EntitySpawnReason.EVENT);

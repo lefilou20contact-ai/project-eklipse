@@ -26,9 +26,16 @@ public final class EclipseMenu {
 	private static final Identifier LOGO =
 			ProjectEklipse.id("textures/gui/logo.png");
 
+	private static final Component TAGLINE =
+			Component.translatable("menu.project_eklipse.tagline");
+	private static final Component PAUSE_TEXT =
+			Component.translatable("menu.project_eklipse.pause");
+	private static final Component VERSION =
+			Component.literal("PROJECT: EKLIPSE v0.4.1");
+	private static int versionWidth = -1;
+
 	private static final int GOLD = 0xFFE8C46A;
 	private static final int ICE = 0xFFBFD9E8;
-	private static final int VEIL = 0x66050810;
 
 	private EclipseMenu() {
 	}
@@ -53,8 +60,10 @@ public final class EclipseMenu {
 	private static void drawBackground(GuiGraphicsExtractor graphics) {
 		int w = graphics.guiWidth();
 		int h = graphics.guiHeight();
+		// Une seule passe plein écran : le voile sombre est déjà
+		// dans l'image de fond, le fill supplémentaire ne faisait
+		// que de l'overdraw sur GPU intégré.
 		graphics.blit(BACKGROUND, 0, 0, w, h, 0.0f, 0.0f, 1.0f, 1.0f);
-		graphics.fill(0, 0, w, h, VEIL);
 		drawGlitchBars(graphics, w, h);
 	}
 
@@ -72,19 +81,18 @@ public final class EclipseMenu {
 		int h = graphics.guiHeight();
 		// Logo 512x256 affiché en 160x80, coin haut-gauche.
 		graphics.blit(LOGO, 8, 6, 160, 80, 0.0f, 0.0f, 1.0f, 1.0f);
-		graphics.text(client.font,
-				Component.translatable("menu.project_eklipse.tagline"),
-				12, h - 24, GOLD, true);
-		String version = "PROJECT: EKLIPSE v0.3.0";
-		graphics.text(client.font, Component.literal(version),
-				w - client.font.width(version) - 8, h - 24, ICE, true);
+		graphics.text(client.font, TAGLINE, 12, h - 24, GOLD, true);
+		if (versionWidth < 0) {
+			versionWidth = client.font.width(VERSION);
+		}
+		graphics.text(client.font, VERSION,
+				w - versionWidth - 8, h - 24, ICE, true);
 	}
 
 	private static void drawPauseForeground(Minecraft client, GuiGraphicsExtractor graphics) {
 		int w = graphics.guiWidth();
 		graphics.blit(LOGO, 8, 6, 120, 60, 0.0f, 0.0f, 1.0f, 1.0f);
-		graphics.text(client.font,
-				Component.translatable("menu.project_eklipse.pause"),
+		graphics.text(client.font, PAUSE_TEXT,
 				12, graphics.guiHeight() - 24, ICE, true);
 		// Liseré doré en haut, signature de la Galerie.
 		graphics.fill(0, 0, w, 2, GOLD);

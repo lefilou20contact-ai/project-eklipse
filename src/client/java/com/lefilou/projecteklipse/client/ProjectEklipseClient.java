@@ -17,6 +17,15 @@ import net.minecraft.network.chat.Component;
  * Galerie. Logo et textures : assets/project_eklipse.
  */
 public class ProjectEklipseClient implements ClientModInitializer {
+	// Mis en cache : avant, un Identifier et un Component étaient
+	// recréés à chaque frame, plus un voile plein écran (overdraw
+	// coûteux sur GPU intégré). Il ne reste que les bandes haut/bas.
+	private static final net.minecraft.resources.Identifier LOGO =
+			ProjectEklipse.id("textures/gui/logo.png");
+	private static final Component LABEL =
+			Component.literal("GALERIE ÉCLIPSE — LA RÉSERVE");
+	private static int labelWidth = -1;
+
 	@Override
 	public void onInitializeClient() {
 		EntityRendererRegistry.register(ModEntities.CLIENT_PENGUIN,
@@ -32,16 +41,17 @@ public class ProjectEklipseClient implements ClientModInitializer {
 			}
 			int w = graphics.guiWidth();
 			int h = graphics.guiHeight();
-			graphics.fill(0, 0, w, h, 0x1410243A);
 			graphics.fill(0, 0, w, 24, 0x50000000);
 			graphics.fill(0, h - 24, w, h, 0x50000000);
-			String label = "GALERIE ÉCLIPSE — LA RÉSERVE";
-			graphics.text(client.font, Component.literal(label),
-					(w - client.font.width(label)) / 2, 8, 0xBFD9E8, true);
+			if (labelWidth < 0) {
+				labelWidth = client.font.width(LABEL);
+			}
+			graphics.text(client.font, LABEL,
+					(w - labelWidth) / 2, 8, 0xBFD9E8, true);
 			// Liserés dorés et logo : même identité que le menu.
 			graphics.fill(0, 24, w, 25, 0xFFE8C46A);
 			graphics.fill(0, h - 25, w, h - 24, 0xFFE8C46A);
-			graphics.blit(ProjectEklipse.id("textures/gui/logo.png"),
+			graphics.blit(LOGO,
 					6, h - 54, 96, 48, 0.0f, 0.0f, 1.0f, 1.0f);
 		});
 

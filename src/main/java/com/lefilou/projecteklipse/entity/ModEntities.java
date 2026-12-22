@@ -15,7 +15,7 @@ public final class ModEntities {
 			ProjectEklipse.id("client_penguin"),
 			EntityType.Builder.of(ClientPenguin::new, MobCategory.MONSTER)
 					.sized(0.6f, 1.1f)
-					.clientTrackingRange(64)
+					.clientTrackingRange(10)
 					.build(ResourceKey.create(Registries.ENTITY_TYPE,
 							ProjectEklipse.id("client_penguin"))));
 

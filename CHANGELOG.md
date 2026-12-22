@@ -1,5 +1,28 @@
 # Changelog
 
+## v0.4.1 — Optimisation petit PC (22 décembre 2026)
+
+Ciblé sur le PC de test d'Alexandre : Celeron N3350, ~4 Go de RAM,
+Intel HD Graphics 500. Gameplay et identité inchangés.
+
+- **Pingouins-clients** : l'IA réfléchit 5 fois/seconde au lieu de 20
+  (décalée par entité) ; le pathfinding n'est relancé que si le joueur
+  a bougé de plus de 2 blocs ou chaque seconde, au lieu d'un
+  `moveTo()` à chaque tick ; test « regardé » sans allocation, raycast
+  seulement si le regard est déjà dans la bonne direction ; portée de
+  suivi 64 -> 40 blocs, tracking client 64 -> 10 chunks.
+- **Réserve** : les cellules sont construites par tranches
+  (2 colonnes/tick, ~224 blocs max) au lieu de jusqu'à 3 cellules
+  (~5 400 blocs) dans un seul tick à chaque frontière ; on ne pose un
+  bloc que s'il diffère de l'existant. Cellule d'arrivée immédiate.
+- **Plafonniers** : bascules d'éclairage beaucoup plus rares (chaque
+  bascule force recalcul d'éclairage + remaillage de chunk).
+- **HUD/menu** : suppression des voiles plein écran (overdraw GPU
+  intégré), textes et identifiants mis en cache au lieu d'être recréés
+  à chaque frame.
+- **Régisseur** : ambiance/annonces vérifiées 4 fois/seconde au lieu
+  de 20 ; génération de la Galerie sans poses redondantes.
+
 ## v0.4.0 — Tout le gameplay, partout (21 décembre 2026)
 
 - **Correctif Horizon prioritaire** : la création de monde plantait
