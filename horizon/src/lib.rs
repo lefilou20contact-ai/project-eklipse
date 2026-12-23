@@ -320,6 +320,7 @@ impl Hooks for Mod {
 
     fn register_commands(&self, _: &mut dyn ServerHost, event: &mut RegisterCommandsEvent<'_>) {
         event.commands.extend([
+            Command::new("eklipse"),
             Command::new("eklipse aide"),
             Command::new("eklipse phase"),
             Command::new("eklipse magasin"),

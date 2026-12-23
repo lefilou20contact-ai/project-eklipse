@@ -8,7 +8,10 @@ import net.minecraft.client.gui.screens.DeathScreen;
 import net.minecraft.client.gui.screens.PauseScreen;
 import net.minecraft.client.gui.screens.TitleScreen;
 import net.minecraft.network.chat.Component;
+import net.minecraft.client.gui.screens.Screen;
+import net.minecraft.client.resources.sounds.SimpleSoundInstance;
 import net.minecraft.resources.Identifier;
+import com.lefilou.projecteklipse.sound.ModSounds;
 
 /**
  * Interface propre au mod, comme demandé dans le prompt d'origine
@@ -34,7 +37,7 @@ public final class EclipseMenu {
 	private static final Component DEATH_TEXT =
 			Component.translatable("menu.project_eklipse.death");
 	private static final Component VERSION =
-			Component.literal("PROJECT: EKLIPSE v0.6.1");
+			Component.literal("PROJECT: EKLIPSE v0.7.0");
 	private static int versionWidth = -1;
 
 	private static final int GOLD = 0xFFE8C46A;
@@ -46,6 +49,10 @@ public final class EclipseMenu {
 	public static void register() {
 		ScreenEvents.AFTER_INIT.register((client, screen, width, height) -> {
 			if (screen instanceof TitleScreen) {
+				// Identité sonore dès l'écran titre : carillon
+				// interphone, une fois par ouverture du menu.
+				client.getSoundManager().play(SimpleSoundInstance.forUI(
+						ModSounds.INTERCOM_CHIME, 1.0f, 0.7f));
 				ScreenEvents.afterBackground(screen).register(
 						(s, graphics, mouseX, mouseY, tick) -> drawBackground(graphics));
 				ScreenEvents.afterForeground(screen).register(
@@ -58,6 +65,17 @@ public final class EclipseMenu {
 							graphics.blit(LOGO, 8, 6, 120, 60, 0.0f, 0.0f, 1.0f, 1.0f);
 							graphics.text(client.font, DEATH_TEXT,
 									12, graphics.guiHeight() - 24, ICE, true);
+							graphics.fill(0, 0, graphics.guiWidth(), 2, GOLD);
+						});
+			} else if (isMenuScreen(screen)) {
+				// Tous les écrans de menu (options, mondes, multijoueur,
+				// création...) portent la même identité, pas seulement
+				// titre/pause/mort : avant, ils restaient 100 % vanilla.
+				ScreenEvents.afterBackground(screen).register(
+						(s, graphics, mouseX, mouseY, tick) -> drawPauseBackground(graphics));
+				ScreenEvents.afterForeground(screen).register(
+						(s, graphics, mouseX, mouseY, tick) -> {
+							graphics.blit(LOGO, 8, 6, 96, 48, 0.0f, 0.0f, 1.0f, 1.0f);
 							graphics.fill(0, 0, graphics.guiWidth(), 2, GOLD);
 						});
 			} else if (screen instanceof PauseScreen) {
@@ -92,8 +110,9 @@ public final class EclipseMenu {
 	private static void drawTitleForeground(Minecraft client, GuiGraphicsExtractor graphics) {
 		int w = graphics.guiWidth();
 		int h = graphics.guiHeight();
-		// Logo 512x256 affiché en 160x80, coin haut-gauche.
-		graphics.blit(LOGO, 8, 6, 160, 80, 0.0f, 0.0f, 1.0f, 1.0f);
+		// Le logo central vanilla est remplacé par la texture
+		// assets/minecraft/textures/gui/title/minecraft.png du mod :
+		// plus de double logo, PROJECT: EKLIPSE est LE titre.
 		graphics.text(client.font, TAGLINE, 12, h - 24, GOLD, true);
 		if (versionWidth < 0) {
 			versionWidth = client.font.width(VERSION);
@@ -130,5 +149,22 @@ public final class EclipseMenu {
 			int color = (i % 2 == 0) ? 0x55E8C46A : 0x55BFD9E8;
 			graphics.fill(x, y, Math.min(w, x + barWidth), y + barHeight, color);
 		}
+	}
+
+	/** Écrans de menu hors jeu : tout sauf inventaires/conteneurs,
+	 *  chat et HUD, identifiés par nom de classe pour ne pas dépendre
+	 *  d'une liste d'imports fragile entre versions. */
+	private static boolean isMenuScreen(Screen screen) {
+		if (screen instanceof PauseScreen || screen instanceof DeathScreen
+				|| screen instanceof TitleScreen) {
+			return false;
+		}
+		String name = screen.getClass().getSimpleName();
+		return name.endsWith("Screen")
+				&& !name.contains("Inventory")
+				&& !name.contains("Container")
+				&& !name.contains("Chat")
+				&& !name.contains("Advancement")
+				&& !name.contains("Stats");
 	}
 }

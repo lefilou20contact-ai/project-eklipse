@@ -152,6 +152,40 @@ if all(p.exists() for p in parts):
     raw = base64.b64decode("".join(p.read_text() for p in parts))
     check("gradle-wrapper.jar (parts) est un zip/jar", raw[:2] == b"PK")
 
+print("== Structure Fabric (entrypoints, mixins, langues, modèles) ==")
+fab = json.loads(read("src/main/resources/fabric.mod.json"))
+for kind, classes in fab.get("entrypoints", {}).items():
+    for cls in classes:
+        rel = cls.replace(".", "/") + ".java"
+        check(f"entrypoint {kind} {cls}",
+              (ROOT / "src/main/java" / rel).exists()
+              or (ROOT / "src/client/java" / rel).exists())
+for mix in fab.get("mixins", []):
+    cfg = mix["config"] if isinstance(mix, dict) else mix
+    check(f"config mixins {cfg}",
+          (ROOT / "src/main/resources" / cfg).exists()
+          or (ROOT / "src/client/resources" / cfg).exists())
+check("icône fabric.mod.json existe",
+      (ROOT / "src/main/resources" / fab["icon"]).exists())
+fr = json.loads(read("src/main/resources/assets/project_eklipse/lang/fr_fr.json"))
+en = json.loads(read("src/main/resources/assets/project_eklipse/lang/en_us.json"))
+java_src = "\n".join(p.read_text(encoding="utf-8")
+                     for p in (ROOT / "src").rglob("*.java"))
+for key in sorted(set(re.findall(r'Component\.translatable\("([^"]+)"\)', java_src))):
+    check(f"clé langue Java {key} fr+en", key in fr and key in en)
+sj = json.loads(read("src/main/resources/assets/project_eklipse/sounds.json"))
+for event, spec in sj.items():
+    sub = spec.get("subtitle")
+    if sub:
+        check(f"sous-titre {event} fr+en", sub in fr and sub in en)
+for bs in sorted((ROOT / "src/main/resources/assets/project_eklipse/blockstates").glob("*.json")):
+    for variant in json.loads(bs.read_text(encoding="utf-8")).get("variants", {}).values():
+        model = variant.get("model", "")
+        if model.startswith("project_eklipse:"):
+            rel = model.split(":", 1)[1]
+            check(f"modèle blockstate {bs.stem}",
+                  (ROOT / f"src/main/resources/assets/project_eklipse/models/{rel}.json").exists())
+
 print("== Points fragiles connus ==")
 check("Fabric TAGS_REQUIRED = 5",
       "TAGS_REQUIRED = 5" in read("src/main/java/com/lefilou/projecteklipse/world/ReserveDimension.java"))
@@ -179,6 +213,19 @@ for c in ["phase", "magasin", "galerie", "reserve", "clients",
 for c in ["eklipse phase", "eklipse galerie", "eklipse reserve",
           "eklipse clients", "eklipse carte"]:
     check(f"commande Horizon /{c}", c in lib)
+# Audit prompt 23/12 : interface propre, screamer, consentement visible
+check("commande Horizon /eklipse sans argument", 'Command::new("eklipse")' in lib)
+for rel in ["assets/minecraft/textures/gui/title/minecraft.png",
+            "assets/minecraft/textures/gui/title/edition.png",
+            "assets/minecraft/texts/splashes.txt",
+            "assets/minecraft/textures/gui/sprites/widget/button.png",
+            "assets/project_eklipse/textures/gui/screamer.png"]:
+    check(f"interface {rel}", (ROOT / "src/main/resources" / rel).exists())
+check("screamer payload enregistré",
+      "ScreamerPayload" in main_java and "clientboundPlay" in main_java)
+check("onglet créatif Galerie", "modifyOutputEvent" in main_java)
+check("consentement cliquable à la connexion",
+      "ClickEvent.RunCommand" in main_java)
 
 print("== Logique pure Horizon (rustc --test) ==")
 if shutil.which("rustc"):

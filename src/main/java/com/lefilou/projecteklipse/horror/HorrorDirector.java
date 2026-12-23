@@ -2,6 +2,8 @@ package com.lefilou.projecteklipse.horror;
 
 import com.lefilou.projecteklipse.companion.CompanionServer;
 import com.lefilou.projecteklipse.entity.ModEntities;
+import com.lefilou.projecteklipse.network.ScreamerPayload;
+import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 import com.lefilou.projecteklipse.sound.ModSounds;
 import com.lefilou.projecteklipse.world.EclipseCycle;
 import com.lefilou.projecteklipse.world.ReserveBuilder;
@@ -88,6 +90,10 @@ public final class HorrorDirector {
 				"§b[Interphone] §7Le client " + player.getGameProfile().name()
 						+ " est demandé à la caisse. Immédiatement."));
 		level.playSound(null, pos, ModSounds.SCREAMER_STING, SoundSource.HOSTILE, 1.0f, 1.0f);
+		// Vrai screamer : visage pingouin plein écran chez le joueur.
+		if (ServerPlayNetworking.canSend(player, ScreamerPayload.TYPE)) {
+			ServerPlayNetworking.send(player, new ScreamerPayload());
+		}
 		HorrorFiles.onScreamer(player.getGameProfile().name());
 		CompanionServer.emit("screamer", "APPEL CAISSE : " + player.getGameProfile().name());
 		EclipseCycle.advance(level.getServer(),

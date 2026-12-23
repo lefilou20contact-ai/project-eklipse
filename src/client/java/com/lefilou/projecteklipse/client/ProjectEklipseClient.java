@@ -2,6 +2,8 @@ package com.lefilou.projecteklipse.client;
 
 import com.lefilou.projecteklipse.ProjectEklipse;
 import com.lefilou.projecteklipse.entity.ModEntities;
+import com.lefilou.projecteklipse.network.ScreamerPayload;
+import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import com.lefilou.projecteklipse.world.ReserveDimension;
 import net.fabricmc.api.ClientModInitializer;
 import net.fabricmc.fabric.api.client.rendering.v1.EntityRendererRegistry;
@@ -26,6 +28,9 @@ public class ProjectEklipseClient implements ClientModInitializer {
 	private static final Component LABEL =
 			Component.literal("GALERIE ÉCLIPSE — LA RÉSERVE");
 	private static int labelWidth = -1;
+	private static final net.minecraft.resources.Identifier SCREAMER =
+			ProjectEklipse.id("textures/gui/screamer.png");
+	private static volatile long screamerUntil;
 
 	@Override
 	public void onInitializeClient() {
@@ -35,6 +40,26 @@ public class ProjectEklipseClient implements ClientModInitializer {
 				ClientPenguinRenderer::new);
 
 		EclipseMenu.register();
+
+		// Screamer pingouin plein écran, 0,7 s, ordonné par le serveur
+		// lors d'un appel caisse. Aucun voile permanent : juste le choc.
+		ClientPlayNetworking.registerGlobalReceiver(ScreamerPayload.TYPE,
+				(payload, context) -> screamerUntil =
+						System.currentTimeMillis() + 700);
+		HudElementRegistry.addLast(ProjectEklipse.id("screamer_hud"),
+				(graphics, tickCounter) -> {
+					long left = screamerUntil - System.currentTimeMillis();
+					if (left <= 0) {
+						return;
+					}
+					int w = graphics.guiWidth();
+					int h = graphics.guiHeight();
+					int size = Math.min(w, h);
+					int jitter = (int) ((left / 40) % 3 - 1) * 6;
+					graphics.fill(0, 0, w, h, 0xFF000000);
+					graphics.blit(SCREAMER, (w - size) / 2 + jitter,
+							(h - size) / 2, size, size, 0.0f, 0.0f, 1.0f, 1.0f);
+				});
 
 		HudElementRegistry.addLast(ProjectEklipse.id("reserve_hud"), (graphics, tickCounter) -> {
 			Minecraft client = Minecraft.getInstance();

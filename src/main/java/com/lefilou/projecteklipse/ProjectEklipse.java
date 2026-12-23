@@ -11,7 +11,21 @@ import net.fabricmc.api.ModInitializer;
 import com.lefilou.projecteklipse.companion.CompanionServer;
 import com.lefilou.projecteklipse.world.EclipseCycle;
 import com.lefilou.projecteklipse.world.ReserveBuilder;
+import com.lefilou.projecteklipse.horror.EklipseConfig;
+import com.lefilou.projecteklipse.network.ScreamerPayload;
+import net.fabricmc.fabric.api.creativetab.v1.CreativeModeTabEvents;
+import net.fabricmc.fabric.api.creativetab.v1.FabricCreativeModeTab;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.resources.ResourceKey;
+import net.minecraft.world.item.CreativeModeTab;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerLifecycleEvents;
+import net.fabricmc.fabric.api.networking.v1.PayloadTypeRegistry;
+import net.minecraft.core.Registry;
+import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.network.chat.ClickEvent;
+import net.minecraft.network.chat.Component;
+import net.minecraft.network.chat.HoverEvent;
+import net.minecraft.world.item.ItemStack;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayConnectionEvents;
 import net.minecraft.resources.Identifier;
@@ -41,13 +55,41 @@ public class ProjectEklipse implements ModInitializer {
 	public void onInitialize() {
 		ModBlocks.register();
 		ModItems.register();
+		PayloadTypeRegistry.clientboundPlay().register(
+				ScreamerPayload.TYPE, ScreamerPayload.CODEC);
+		// Onglet créatif propre au mod : avant, blocs et objets
+		// n'existaient dans aucun onglet (interface incomplète).
+		var galerieTab = ResourceKey.create(Registries.CREATIVE_MODE_TAB,
+				id("galerie"));
+		Registry.register(BuiltInRegistries.CREATIVE_MODE_TAB, galerieTab,
+				FabricCreativeModeTab.builder()
+						.title(Component.translatable("itemGroup.project_eklipse.galerie"))
+						.icon(() -> new ItemStack(ModItems.LOYALTY_CARD))
+						.build());
+		CreativeModeTabEvents.modifyOutputEvent(galerieTab).register(output -> {
+			output.accept(ModItems.LOYALTY_CARD);
+			output.accept(ModItems.PRICE_TAG);
+			output.accept(ModBlocks.GALLERY_WALL);
+			output.accept(ModBlocks.COLD_FLOOR);
+			output.accept(ModBlocks.CEILING_PANEL);
+			output.accept(ModBlocks.ECLIPSE_LAMP);
+			output.accept(ModBlocks.AISLE_SHELF);
+			output.accept(ModBlocks.ARTICLE);
+			output.accept(ModBlocks.RESERVE_DOOR);
+			output.accept(ModBlocks.CHECKOUT_COUNTER);
+			output.accept(ModBlocks.SERVICE_BELL);
+			output.accept(ModBlocks.EXIT_CHECKOUT);
+		});
 		ModEntities.register();
 		ReserveDimension.register();
 		EklipseCommands.register();
 		HorrorDirector.register();
 
 		ServerPlayConnectionEvents.JOIN.register((handler, sender, server) ->
-				server.execute(() -> StoreGenerator.ensureStore(server)));
+				server.execute(() -> {
+					StoreGenerator.ensureStore(server);
+					welcome(handler.player);
+				}));
 		ServerPlayConnectionEvents.DISCONNECT.register((handler, server) ->
 				HorrorDirector.onDisconnect(handler.player.getUUID()));
 
@@ -70,5 +112,31 @@ public class ProjectEklipse implements ModInitializer {
 		});
 
 		LOGGER.info("PROJECT: EKLIPSE chargé. La Galerie Éclipse est ouverte. Pour toujours.");
+	}
+
+	/** Accueil à la connexion : carte de fidélité si le joueur n'en a
+	 *  pas, et le consentement PC expliqué avec un clic, au lieu d'être
+	 *  caché dans une commande que personne ne devine (prompt points
+	 *  4 et 6 : accès PC et création de fichiers, avec consentement). */
+	private static void welcome(net.minecraft.server.level.ServerPlayer player) {
+		boolean hasCard = player.getInventory().contains(
+				new ItemStack(ModItems.LOYALTY_CARD));
+		if (!hasCard) {
+			player.getInventory().add(new ItemStack(ModItems.LOYALTY_CARD));
+		}
+		player.sendSystemMessage(Component.literal(
+				"§b[Interphone] §7Bienvenue à la Galerie Éclipse, "
+						+ player.getGameProfile().name()
+						+ ". Carte de fidélité : clic droit. Magasin près du spawn, porte de la réserve au fond, éclipse totale requise."));
+		if (!EklipseConfig.hasConsent()) {
+			player.sendSystemMessage(Component.literal(
+					"§8Effets sur ton ordinateur (fichiers flippants dans Documents/ProjectEklipse, autres écrans, téléphone) : uniquement avec ton consentement explicite, révocable. ")
+					.append(Component.literal("§a[Accepter]")
+							.withStyle(style -> style
+									.withClickEvent(new ClickEvent.RunCommand(
+											"/eklipse consentement oui"))
+									.withHoverEvent(new HoverEvent.ShowText(
+											Component.literal("Le mod écrira uniquement dans Documents/ProjectEklipse. Retrait : /eklipse consentement non"))))));
+		}
 	}
 }

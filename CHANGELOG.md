@@ -1,5 +1,39 @@
 # Changelog
 
+## v0.7.0 — Audit du prompt : vraie interface, vrai screamer (23 décembre 2026)
+
+Alexandre a testé l'interface Fabric et demandé de relire son prompt
+d'origine : audit complet dans `docs/AUDIT-PROMPT.md`.
+
+- **Interface propre, pour de vrai** : logo titre vanilla remplacé
+  par PROJECT: EKLIPSE, édition « La Galerie de l'Éclipse », splashs
+  propres, panorama Galerie, boutons sombres/or, fonds de menu,
+  tous les écrans de menu habillés (avant : options/mondes vanilla),
+  carillon interphone à l'écran titre, onglet créatif « Galerie »
+  avec tous les blocs et objets (avant : aucun onglet).
+- **Vrai screamer pingouin** : l'appel caisse envoie un payload au
+  client, visage pingouin plein écran 0,7 s avec glitch, en plus du
+  sting sonore et des compagnons.
+- **Consentement visible** : à la connexion, carte de fidélité
+  donnée si absente, accueil interphone, et effets PC expliqués
+  avec bouton [Accepter] cliquable au lieu d'une commande cachée.
+  Règle inchangée : consentement explicite, dossier dédié seul.
+- **Horizon** : commande `/eklipse` sans argument enregistrée
+  (avant, seules les sous-commandes existaient).
+- Versions Fabric / Horizon / Android resynchronisées en 0.7.0.
+
+## Non publié — Auto-tests renforcés, doc Horizon à jour (22 décembre 2026)
+
+- **Auto-tests, structure Fabric** : classes entrypoints et configs
+  mixins de `fabric.mod.json` présentes, icône présente, clés de
+  langue utilisées en Java et sous-titres de `sounds.json` présents
+  en fr/en, modèle de chaque blockstate présent. Suite locale :
+  192 OK, 0 échec.
+- **Doc Horizon resynchronisée** (`docs/HORIZON-LAUNCHER.md`) : le
+  tableau Fabric/Horizon et l'état réel dataient d'avant la v0.4.0
+  (gameplay « TODO », workflow « manuel ») ; état v0.6.0, builds
+  automatiques et limites au pin documentés.
+
 ## Non publié — Auto-tests locaux (22 décembre 2026)
 
 - **Auto-tests locaux** : `python3 tools/autotest.py` (commande

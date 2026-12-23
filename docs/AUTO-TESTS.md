@@ -50,6 +50,11 @@ assets en première étape).
 - Assets encodés : chaque `.b64` se décode et correspond au fichier
   restauré quand il existe ; le `gradle-wrapper.jar` en deux parties
   est un vrai jar.
+- Structure Fabric : classes entrypoints de `fabric.mod.json`
+  présentes, configs mixins référencées présentes, icône présente,
+  clés de langue utilisées en Java (`Component.translatable`) et
+  sous-titres de `sounds.json` présents en fr et en en, modèle de
+  chaque blockstate présent.
 - Points fragiles connus : étiquettes plafonnées à 5 des deux côtés,
   anti-doublon `/eklipse galerie` + `force`, plafond de clients
   Horizon, reset complet entre mondes côté Fabric

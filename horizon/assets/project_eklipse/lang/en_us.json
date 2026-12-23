@@ -19,5 +19,6 @@
   "menu.project_eklipse.tagline": "The Gallery is open. Forever. Do not stare at the other customers.",
   "menu.project_eklipse.pause": "The Gallery is watching you. Resume whenever you like.",
   "menu.project_eklipse.title": "PROJECT: EKLIPSE — The Eclipse Gallery",
-  "menu.project_eklipse.death": "The Gallery keeps you. Come back whenever. It never closes."
+  "menu.project_eklipse.death": "The Gallery keeps you. Come back whenever. It never closes.",
+  "itemGroup.project_eklipse.galerie": "PROJECT: EKLIPSE — Gallery"
 }
