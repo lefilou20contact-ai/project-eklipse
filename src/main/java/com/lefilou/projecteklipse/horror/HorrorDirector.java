@@ -90,12 +90,19 @@ public final class HorrorDirector {
 				"§b[Interphone] §7Le client " + player.getGameProfile().name()
 						+ " est demandé à la caisse. Immédiatement."));
 		level.playSound(null, pos, ModSounds.SCREAMER_STING, SoundSource.HOSTILE, 1.0f, 1.0f);
-		// Vrai screamer : visage pingouin plein écran chez le joueur.
-		if (ServerPlayNetworking.canSend(player, ScreamerPayload.TYPE)) {
+		// Vrai screamer : visage pingouin plein écran chez le joueur,
+		// seulement si activé (/eklipse screamer oui ; désactivé par
+		// défaut en version de test). Le sting, l'appel caisse, le
+		// journal et les compagnons continuent dans tous les cas ;
+		// sans screamer, les compagnons reçoivent un simple message,
+		// pas le flash plein écran.
+		boolean screamer = EklipseConfig.screamerEnabled();
+		if (screamer && ServerPlayNetworking.canSend(player, ScreamerPayload.TYPE)) {
 			ServerPlayNetworking.send(player, new ScreamerPayload());
 		}
 		HorrorFiles.onScreamer(player.getGameProfile().name());
-		CompanionServer.emit("screamer", "APPEL CAISSE : " + player.getGameProfile().name());
+		CompanionServer.emit(screamer ? "screamer" : "message",
+				"APPEL CAISSE : " + player.getGameProfile().name());
 		EclipseCycle.advance(level.getServer(),
 				"appel caisse sur " + player.getGameProfile().name());
 	}

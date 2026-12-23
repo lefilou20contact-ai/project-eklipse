@@ -75,6 +75,29 @@ public final class EklipseCommands {
 										"§7Compagnons désactivés. Les autres écrans se taisent."), false);
 								return Command.SINGLE_SUCCESS;
 							})))
+					.then(Commands.literal("screamer")
+							.executes(ctx -> {
+								ctx.getSource().sendSuccess(() -> Component.literal(
+										EklipseConfig.screamerEnabled()
+												? "§7Screamer automatique : §aactivé§7. Couper : /eklipse screamer non"
+												: "§7Screamer automatique : §cdésactivé§7 (version de test). "
+														+ "Réactiver : /eklipse screamer oui"), false);
+								return Command.SINGLE_SUCCESS;
+							})
+							.then(Commands.literal("oui").executes(ctx -> {
+								EklipseConfig.setScreamerEnabled(true);
+								ctx.getSource().sendSuccess(() -> Component.literal(
+										"§aScreamer automatique activé. §7À l'appel caisse, le pingouin "
+												+ "s'affichera en plein écran. Couper : /eklipse screamer non"), false);
+								return Command.SINGLE_SUCCESS;
+							}))
+							.then(Commands.literal("non").executes(ctx -> {
+								EklipseConfig.setScreamerEnabled(false);
+								ctx.getSource().sendSuccess(() -> Component.literal(
+										"§7Screamer automatique désactivé. §7L'appel caisse, le son et "
+												+ "les compagnons continuent, sans le visage plein écran."), false);
+								return Command.SINGLE_SUCCESS;
+							})))
 					.then(Commands.literal("test").executes(ctx -> {
 						ServerPlayer player = ctx.getSource().getPlayerOrException();
 						if (!CompanionServer.isRunning()) {
@@ -108,7 +131,7 @@ public final class EklipseCommands {
 					}))
 					.then(Commands.literal("aide").executes(ctx -> {
 						ctx.getSource().sendSuccess(() -> Component.literal(
-								"§bPROJECT: EKLIPSE §7— /eklipse phase|magasin|carte|galerie|reserve|clients|consentement|compagnons|test. "
+								"§bPROJECT: EKLIPSE §7— /eklipse phase|magasin|carte|galerie|reserve|clients|consentement|compagnons|screamer|test. "
 										+ "Clic droit : clochette, comptoir, étagères, articles, plafonniers, porte, caisse. "
 										+ "Accroupi + clic droit : lire, demander, sonner deux fois (à vos risques)."), false);
 						return Command.SINGLE_SUCCESS;

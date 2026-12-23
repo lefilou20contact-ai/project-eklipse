@@ -226,6 +226,15 @@ check("screamer payload enregistré",
 check("onglet créatif Galerie", "modifyOutputEvent" in main_java)
 check("consentement cliquable à la connexion",
       "ClickEvent.RunCommand" in main_java)
+# Screamer désactivable (23/12, version de test : désactivé par défaut)
+check("commande Fabric /eklipse screamer", 'literal("screamer")' in cmds_fab)
+config_java = read("src/main/java/com/lefilou/projecteklipse/horror/EklipseConfig.java")
+check("screamer désactivé par défaut",
+      'getProperty("screamer_actif", "false")' in config_java)
+director_java = read("src/main/java/com/lefilou/projecteklipse/horror/HorrorDirector.java")
+check("payload screamer conditionné au réglage",
+      "EklipseConfig.screamerEnabled()" in director_java
+      and 'screamer ? "screamer" : "message"' in director_java)
 
 print("== Logique pure Horizon (rustc --test) ==")
 if shutil.which("rustc"):

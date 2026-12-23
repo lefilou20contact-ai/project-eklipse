@@ -37,7 +37,7 @@ public final class EclipseMenu {
 	private static final Component DEATH_TEXT =
 			Component.translatable("menu.project_eklipse.death");
 	private static final Component VERSION =
-			Component.literal("PROJECT: EKLIPSE v0.7.0");
+			Component.literal("PROJECT: EKLIPSE v0.7.1");
 	private static int versionWidth = -1;
 
 	private static final int GOLD = 0xFFE8C46A;

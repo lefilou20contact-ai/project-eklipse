@@ -75,6 +75,19 @@ public final class EklipseConfig {
 		save();
 	}
 
+	/** Screamer plein écran automatique : désactivé par défaut
+	 *  (version de test), réactivable par /eklipse screamer oui. */
+	public static boolean screamerEnabled() {
+		load();
+		return Boolean.parseBoolean(PROPS.getProperty("screamer_actif", "false"));
+	}
+
+	public static void setScreamerEnabled(boolean value) {
+		load();
+		PROPS.setProperty("screamer_actif", Boolean.toString(value));
+		save();
+	}
+
 	public static int companionPort() {
 		load();
 		try {

@@ -1,5 +1,15 @@
 # Changelog
 
+## v0.7.1 — Screamer désactivable (23 décembre 2026)
+
+- **Screamer automatique désactivé par défaut** (version de test) :
+  `/eklipse screamer oui` pour l'activer, `/eklipse screamer non`
+  pour le couper, `/eklipse screamer` pour voir l'état. Réglage
+  global, persisté dans la config du mod. L'appel caisse, le sting
+  sonore, le journal et les compagnons continuent ; sans screamer,
+  les compagnons reçoivent un message simple, pas le flash.
+- Versions Fabric / Horizon / Android resynchronisées en 0.7.1.
+
 ## v0.7.0 — Audit du prompt : vraie interface, vrai screamer (23 décembre 2026)
 
 Alexandre a testé l'interface Fabric et demandé de relire son prompt

@@ -105,6 +105,7 @@ Protocole : [docs/PROTOCOLE-COMPAGNONS.md](docs/PROTOCOLE-COMPAGNONS.md)
 |---|---|
 | `/eklipse consentement oui/non` | Autorise/retire l'accès au dossier dédié |
 | `/eklipse compagnons oui/non` | Démarre/arrête le serveur compagnon |
+| `/eklipse screamer oui/non` | Active/coupe le screamer plein écran automatique (désactivé par défaut, version de test) |
 | `/eklipse magasin` | Coordonnées de la Galerie Éclipse |
 | `/eklipse phase` | Phase d'éclipse actuelle et temps restant |
 | `/eklipse carte` | Reçois une carte de fidélité (clic droit : phase + étiquettes) |
