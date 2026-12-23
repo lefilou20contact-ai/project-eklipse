@@ -6,6 +6,8 @@ import com.lefilou.projecteklipse.world.ReserveDimension;
 import com.lefilou.projecteklipse.world.StoreGenerator;
 import net.minecraft.core.Registry;
 import net.minecraft.core.registries.BuiltInRegistries;
+import net.minecraft.core.registries.Registries;
+import net.minecraft.resources.ResourceKey;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.world.InteractionHand;
@@ -22,11 +24,17 @@ import net.minecraft.world.level.Level;
 public final class ModItems {
 	public static final Item PRICE_TAG = Registry.register(
 			BuiltInRegistries.ITEM, ProjectEklipse.id("price_tag"),
-			new Item(new Item.Properties().stacksTo(16)));
+			new Item(new Item.Properties()
+					.setId(ResourceKey.create(Registries.ITEM,
+							ProjectEklipse.id("price_tag")))
+					.stacksTo(16)));
 
 	public static final Item LOYALTY_CARD = Registry.register(
 			BuiltInRegistries.ITEM, ProjectEklipse.id("loyalty_card"),
-			new Item(new Item.Properties().stacksTo(1)) {
+			new Item(new Item.Properties()
+					.setId(ResourceKey.create(Registries.ITEM,
+							ProjectEklipse.id("loyalty_card")))
+					.stacksTo(1)) {
 				@Override
 				public InteractionResult use(Level level, Player player, InteractionHand hand) {
 					if (!level.isClientSide() && player instanceof ServerPlayer serverPlayer) {
