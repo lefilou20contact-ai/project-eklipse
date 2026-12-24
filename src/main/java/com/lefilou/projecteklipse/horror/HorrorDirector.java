@@ -437,6 +437,13 @@ public final class HorrorDirector {
 		}
 	}
 
+	/** EntityType.VILLAGER n'existe plus en 26.3 : on passe par
+	 *  la clé de registre, vérifié dans le vrai client.jar. */
+	private static boolean isVillager(net.minecraft.world.entity.Entity entity) {
+		return net.minecraft.core.registries.BuiltInRegistries.ENTITY_TYPE
+				.getKey(entity.getType()).getPath().equals("villager");
+	}
+
 	private static long villageKey(BlockPos center) {
 		return ((long) (center.getX() >> 6) << 32) | (center.getZ() >> 6 & 0xffffffffL);
 	}
@@ -446,8 +453,8 @@ public final class HorrorDirector {
 	private static BlockPos villageCenterNear(ServerLevel level, ServerPlayer player) {
 		var box = new net.minecraft.world.phys.AABB(player.blockPosition())
 				.inflate(48, 24, 48);
-		var villagers = level.getEntities(
-				net.minecraft.world.entity.EntityType.VILLAGER, box, e -> !e.isRemoved());
+		var villagers = level.getEntities(player, box,
+				e -> !e.isRemoved() && isVillager(e));
 		if (villagers.size() < 3) {
 			return null;
 		}
@@ -472,8 +479,8 @@ public final class HorrorDirector {
 		CompanionServer.emit("vibrate", "Regarde au milieu du village.");
 		// Villageois en panique, sans dégâts ni destruction.
 		var box = new net.minecraft.world.phys.AABB(state.center).inflate(32, 16, 32);
-		for (var villager : level.getEntities(
-				net.minecraft.world.entity.EntityType.VILLAGER, box, e -> !e.isRemoved())) {
+		for (var villager : level.getEntities(player, box,
+				e -> !e.isRemoved() && isVillager(e))) {
 			villager.setDeltaMovement(
 					(level.getRandom().nextDouble() - 0.5) * 0.6, 0.35,
 					(level.getRandom().nextDouble() - 0.5) * 0.6);
@@ -486,7 +493,7 @@ public final class HorrorDirector {
 		if (penguin != null) {
 			penguin.setPos(state.center.getX() + 0.5, groundY, state.center.getZ() + 0.5);
 			penguin.setStatue(true);
-			penguin.setInvulnerable(true);
+			penguin.setPermanentlyInvulnerable(true);
 			if (level.addFreshEntity(penguin)) {
 				state.penguin = penguin;
 			}
@@ -812,7 +819,7 @@ public final class HorrorDirector {
 		if (penguin != null) {
 			penguin.setPos(cx - 3.5, cy + 1, cz - 3.5);
 			penguin.setStatue(true);
-			penguin.setInvulnerable(true);
+			penguin.setPermanentlyInvulnerable(true);
 			level.addFreshEntity(penguin);
 		}
 	}

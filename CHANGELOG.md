@@ -1,5 +1,13 @@
 # Changelog
 
+## v0.7.10 — Correctif build Fabric (24 décembre 2026)
+
+- **Fabric** : `Screens.getButtons` n'existe pas dans l'API
+  26.3, remplacé par `Screens.getWidgets`, vérifié par javap
+  dans le vrai jar Fabric Screen API. Compilation Java locale
+  complète contre le vrai client.jar 26.3 avant push.
+- Versions Fabric / Horizon / Android resynchronisées en 0.7.10.
+
 ## v0.7.9 — Ton jeu ne t'appartient plus (24 décembre 2026)
 
 - **Fil rouge** : notifications, village transformé, chunk

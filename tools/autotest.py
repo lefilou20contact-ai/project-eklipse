@@ -274,7 +274,7 @@ _comp_screen = read("src/client/java/com/lefilou/projecteklipse/client/Companion
 check("écran compagnon titre", "class CompanionScreen extends Screen" in _comp_screen
       and "companion.start" in _comp_screen and "companion.stop" in _comp_screen
       and "pairingCode" in _comp_screen and "connectedDevices" in _comp_screen)
-check("bouton compagnons écran titre", "Screens.getButtons" in read(
+check("bouton compagnons écran titre", "Screens.getWidgets" in read(
     "src/client/java/com/lefilou/projecteklipse/client/EclipseMenu.java")
     and "new CompanionScreen(screen)" in read(
     "src/client/java/com/lefilou/projecteklipse/client/EclipseMenu.java"))
@@ -335,6 +335,9 @@ check("glitch tous écrans", "glitchAllScreens" in _director
       and "GlitchPayload" in _director and "glitch_hud" in read(
     "src/client/java/com/lefilou/projecteklipse/client/ProjectEklipseClient.java"))
 check("réglages test documentés", "Réglages de test temporaires" in read("README.md"))
+
+check("API Screens 26.3 valide", "getButtons" not in read(
+    "src/client/java/com/lefilou/projecteklipse/client/EclipseMenu.java"))
 
 print("== Logique pure Horizon (rustc --test) ==")
 if shutil.which("rustc"):
