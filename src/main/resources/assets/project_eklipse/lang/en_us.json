@@ -23,5 +23,15 @@
   "subtitles.project_eklipse.footsteps_behind": "Footsteps, right behind you",
   "subtitles.project_eklipse.screamer_sting": "The eclipse tears open",
   "menu.project_eklipse.death": "The Gallery keeps you. Come back whenever. It never closes.",
-  "itemGroup.project_eklipse.galerie": "PROJECT: EKLIPSE — Gallery"
+  "itemGroup.project_eklipse.galerie": "PROJECT: EKLIPSE — Gallery",
+  "menu.project_eklipse.consent.title": "Before entering the Gallery",
+  "menu.project_eklipse.consent.line1": "The mod can create files: notes, a journal,",
+  "menu.project_eklipse.consent.line2": "checkout-call images. Only inside the dedicated",
+  "menu.project_eklipse.consent.line3": "Documents/ProjectEklipse folder, never anywhere else.",
+  "menu.project_eklipse.consent.line4": "No full or silent access to your PC, it does not",
+  "menu.project_eklipse.consent.line5": "read your personal files. Companions are opt-in.",
+  "menu.project_eklipse.consent.revoke": "Withdraw anytime: /eklipse consentement non",
+  "menu.project_eklipse.consent.accept": "Accept",
+  "menu.project_eklipse.consent.refuse": "Refuse",
+  "menu.project_eklipse.consent.later": "Later"
 }

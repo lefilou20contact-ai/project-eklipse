@@ -60,7 +60,18 @@ public final class EklipseConfig {
 	public static synchronized void setConsent(boolean value) {
 		load();
 		PROPS.setProperty("consentement_fichiers", Boolean.toString(value));
+		// Décision explicite (écran au lancement ou commande) :
+		// l'écran de consentement ne réapparaît plus ensuite.
+		PROPS.setProperty("consentement_decision", value ? "accepte" : "refuse");
 		save();
+	}
+
+	/** Le joueur a-t-il déjà tranché (accepté ou refusé) ?
+	 *  Un consentement accordé avant l'écran au lancement compte. */
+	public static synchronized boolean consentDecided() {
+		load();
+		return hasConsent()
+				|| !PROPS.getProperty("consentement_decision", "").isBlank();
 	}
 
 	public static synchronized boolean companionsEnabled() {

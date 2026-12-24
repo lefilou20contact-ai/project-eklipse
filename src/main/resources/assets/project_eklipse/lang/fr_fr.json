@@ -23,5 +23,15 @@
   "subtitles.project_eklipse.footsteps_behind": "Des pas, juste derrière",
   "subtitles.project_eklipse.screamer_sting": "L'éclipse se déchire",
   "menu.project_eklipse.death": "La Galerie te garde. Reviens quand tu veux. Elle ne ferme jamais.",
-  "itemGroup.project_eklipse.galerie": "PROJECT: EKLIPSE — Galerie"
+  "itemGroup.project_eklipse.galerie": "PROJECT: EKLIPSE — Galerie",
+  "menu.project_eklipse.consent.title": "Avant d'entrer dans la Galerie",
+  "menu.project_eklipse.consent.line1": "Le mod peut créer des fichiers : notes, journal,",
+  "menu.project_eklipse.consent.line2": "images de l'appel caisse. Uniquement dans le",
+  "menu.project_eklipse.consent.line3": "dossier dédié Documents/ProjectEklipse, jamais ailleurs.",
+  "menu.project_eklipse.consent.line4": "Aucun accès complet ou silencieux à ton PC,",
+  "menu.project_eklipse.consent.line5": "il ne lit pas tes fichiers personnels. Compagnons opt-in.",
+  "menu.project_eklipse.consent.revoke": "Retrait à tout moment : /eklipse consentement non",
+  "menu.project_eklipse.consent.accept": "Accepter",
+  "menu.project_eklipse.consent.refuse": "Refuser",
+  "menu.project_eklipse.consent.later": "Plus tard"
 }

@@ -257,6 +257,18 @@ check("commandes sensibles protégées", "canAdmin" in cmds_fab and "isSinglepla
 check("clients mesurés pas comptés", "clientsPresent" in director_java)
 check("compagnons éteints = pas d'accumulation", "if (!RUNNING.get())" in read("src/main/java/com/lefilou/projecteklipse/companion/CompanionServer.java"))
 
+# Consentement dès le lancement (24/12, demande d'Alexandre)
+_consent_screen = read("src/client/java/com/lefilou/projecteklipse/client/ConsentScreen.java")
+check("écran consentement au lancement", "class ConsentScreen extends Screen" in _consent_screen
+      and "consent.accept" in _consent_screen and "consent.refuse" in _consent_screen
+      and "consent.later" in _consent_screen)
+check("consentement proposé à l'écran titre", "ConsentScreen.shouldShow()" in read(
+    "src/client/java/com/lefilou/projecteklipse/client/EclipseMenu.java"))
+check("décision consentement persistée", "consentement_decision" in read(
+    "src/main/java/com/lefilou/projecteklipse/horror/EklipseConfig.java")
+    and "consentDecided" in read("src/main/java/com/lefilou/projecteklipse/horror/EklipseConfig.java"))
+check("plus tard = session seulement", "shownThisSession" in _consent_screen)
+
 print("== Logique pure Horizon (rustc --test) ==")
 if shutil.which("rustc"):
     with tempfile.TemporaryDirectory() as td:

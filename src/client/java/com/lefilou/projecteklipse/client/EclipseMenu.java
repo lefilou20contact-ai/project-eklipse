@@ -37,7 +37,7 @@ public final class EclipseMenu {
 	private static final Component DEATH_TEXT =
 			Component.translatable("menu.project_eklipse.death");
 	private static final Component VERSION =
-			Component.literal("PROJECT: EKLIPSE v0.7.3");
+			Component.literal("PROJECT: EKLIPSE v0.7.4");
 	private static int versionWidth = -1;
 	private static long lastChime;
 
@@ -63,6 +63,18 @@ public final class EclipseMenu {
 						(s, graphics, mouseX, mouseY, tick) -> drawBackground(graphics));
 				ScreenEvents.afterForeground(screen).register(
 						(s, graphics, mouseX, mouseY, tick) -> drawTitleForeground(client, graphics));
+				// Consentement dès le lancement : proposé à l'écran
+				// titre, avant tout monde, tant que le joueur n'a pas
+				// tranché. Différé d'un tick pour ne pas changer
+				// d'écran pendant l'init du titre.
+				if (ConsentScreen.shouldShow()) {
+					client.execute(() -> {
+						if (client.gui.screen() instanceof TitleScreen
+								&& ConsentScreen.shouldShow()) {
+							client.gui.setScreen(new ConsentScreen(screen));
+						}
+					});
+				}
 			} else if (screen instanceof DeathScreen) {
 				ScreenEvents.afterBackground(screen).register(
 						(s, graphics, mouseX, mouseY, tick) -> drawPauseBackground(graphics));
@@ -168,7 +180,10 @@ public final class EclipseMenu {
 			return false;
 		}
 		if (screen instanceof PauseScreen || screen instanceof DeathScreen
-				|| screen instanceof TitleScreen) {
+				|| screen instanceof TitleScreen
+				|| screen instanceof ConsentScreen) {
+			// ConsentScreen a sa propre identité, pas d'habillage
+			// générique par-dessus son panneau.
 			return false;
 		}
 		String name = screen.getClass().getSimpleName();

@@ -1,5 +1,18 @@
 # Changelog
 
+## v0.7.4 — Consentement dès le lancement (24 décembre 2026)
+
+- **Fabric** : le consentement fichiers/compagnons est proposé
+  dès le lancement du jeu, à l'écran titre, avant tout monde :
+  écran propre à l'identité de la Galerie expliquant le dossier
+  dédié `Documents/ProjectEklipse`, les fichiers créés, les
+  compagnons opt-in, l'absence d'accès complet silencieux au PC
+  et le retrait par `/eklipse consentement non`. Boutons
+  Accepter / Refuser (décision persistée, écran non réaffiché)
+  et Plus tard (passe pour la session, rien n'est créé).
+  Horizon inchangé : pas de menu custom en wasm.
+- Versions Fabric / Horizon / Android resynchronisées en 0.7.4.
+
 ## v0.7.3 — Correctif build Android (24 décembre 2026)
 
 - **Android compagnon** : séquence d'échappement Kotlin invalide
