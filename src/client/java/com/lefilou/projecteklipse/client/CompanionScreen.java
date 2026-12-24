@@ -52,7 +52,7 @@ public final class CompanionScreen extends Screen {
 					(s, graphics, mouseX, mouseY, tick) -> drawPanel(graphics));
 		}
 		int cx = this.width / 2;
-		int buttonsY = panelTop() + panelHeight() - 78;
+		int buttonsY = panelTop() + panelHeight() - 54;
 		consentButton = addRenderableWidget(Button.builder(
 				Component.translatable("menu.project_eklipse.companion.consent"),
 				btn -> this.minecraft.gui.setScreen(new ConsentScreen(this)))
@@ -65,7 +65,7 @@ public final class CompanionScreen extends Screen {
 				btn -> stop()).bounds(cx + 4, buttonsY, 130, 20).build());
 		addRenderableWidget(Button.builder(
 				Component.translatable("menu.project_eklipse.companion.back"),
-				btn -> onClose()).bounds(cx - 65, buttonsY + 26, 130, 20).build());
+				btn -> onClose()).bounds(cx - 65, buttonsY + 24, 130, 20).build());
 		refreshButtons();
 	}
 
@@ -122,7 +122,8 @@ public final class CompanionScreen extends Screen {
 		int y = (h - ph) / 2;
 		graphics.fill(x, y, x + pw, y + ph, 0xE0050810);
 		graphics.outline(x, y, pw, ph, GOLD);
-		graphics.blit(LOGO, w / 2 - 80, y + 10, 160, 80,
+		int logoH = ph >= 300 ? 80 : 40;
+		graphics.blit(LOGO, w / 2 - logoH, y + 8, logoH * 2, logoH,
 				0.0f, 0.0f, 1.0f, 1.0f);
 	}
 
@@ -131,15 +132,16 @@ public final class CompanionScreen extends Screen {
 			int mouseX, int mouseY, float delta) {
 		super.extractRenderState(graphics, mouseX, mouseY, delta);
 		int cx = this.width / 2;
-		int y = panelTop() + 96;
+		int y = panelTop() + (panelHeight() < 300 ? 54 : 96);
 		centered(graphics, Component.translatable(
 				"menu.project_eklipse.companion.title"), cx, y, GOLD);
 		y += 18;
 		if (!EklipseConfig.hasConsent()) {
 			centered(graphics, Component.translatable(
 					"menu.project_eklipse.companion.need_consent"), cx, y, WHITE);
+			drawRecommended(graphics, cx, y + 16);
 			centered(graphics, Component.translatable(
-					"menu.project_eklipse.companion.optin"), cx, y + 26, ICE);
+					"menu.project_eklipse.companion.optin"), cx, y + 44, ICE);
 			return;
 		}
 		boolean running = CompanionServer.isRunning();
@@ -168,6 +170,16 @@ public final class CompanionScreen extends Screen {
 		}
 		centered(graphics, Component.translatable(
 				"menu.project_eklipse.companion.optin"), cx, y + 4, ICE);
+		drawRecommended(graphics, cx, y + 20);
+	}
+
+	/** Recommandation d'Alexandre, visible mais sans pression :
+	 *  refus et « Plus tard » restent aussi faciles. */
+	private void drawRecommended(GuiGraphicsExtractor graphics, int cx, int y) {
+		centered(graphics, Component.translatable(
+				"menu.project_eklipse.recommend.line1"), cx, y, GOLD);
+		centered(graphics, Component.translatable(
+				"menu.project_eklipse.recommend.line2"), cx, y + 12, GOLD);
 	}
 
 	private void centered(GuiGraphicsExtractor graphics, Component text,

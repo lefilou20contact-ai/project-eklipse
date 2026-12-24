@@ -285,6 +285,17 @@ check("appareils connectés suivis", "connectedDevices" in read(
     and "localAddress" in read(
     "src/main/java/com/lefilou/projecteklipse/companion/CompanionServer.java"))
 
+# Recommandation téléphone (24/12, demande d'Alexandre)
+_fr_lang = read("src/main/resources/assets/project_eklipse/lang/fr_fr.json")
+_en_lang = read("src/main/resources/assets/project_eklipse/lang/en_us.json")
+check("recommandation téléphone FR", "Pour une meilleure expérience, il est recommandé" in _fr_lang
+      and "d'accepter et de connecter ton téléphone." in _fr_lang)
+check("recommandation téléphone EN", "For the best experience, we recommend" in _en_lang
+      and "accepting and connecting your phone." in _en_lang)
+check("recommandation sur consentement et compagnons",
+      "drawRecommended" in _consent_screen and "drawRecommended" in _comp_screen
+      and "recommend.line1" in _consent_screen and "recommend.line1" in _comp_screen)
+
 print("== Logique pure Horizon (rustc --test) ==")
 if shutil.which("rustc"):
     with tempfile.TemporaryDirectory() as td:

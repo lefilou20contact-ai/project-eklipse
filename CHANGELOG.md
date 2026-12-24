@@ -1,5 +1,16 @@
 # Changelog
 
+## v0.7.6 — Recommandation téléphone (24 décembre 2026)
+
+- **Fabric** : phrase visible sur l'écran de consentement au
+  lancement et sur l'écran compagnons de la page d'accueil :
+  « Pour une meilleure expérience, il est recommandé
+  d'accepter et de connecter ton téléphone. » (et équivalent
+  anglais). Sans pression : Refuser et Plus tard restent aussi
+  faciles, aucun démarrage automatique. Mise en page compacte
+  sur les petites hauteurs d'écran pour que tout tienne.
+- Versions Fabric / Horizon / Android resynchronisées en 0.7.6.
+
 ## v0.7.5 — Compagnons dès la page d'accueil (24 décembre 2026)
 
 - **Fabric** : bouton « Compagnons (téléphone / écrans) » sur

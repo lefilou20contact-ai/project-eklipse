@@ -57,7 +57,7 @@ public final class ConsentScreen extends Screen {
 					(s, graphics, mouseX, mouseY, tick) -> drawPanel(graphics));
 		}
 		int cx = this.width / 2;
-		int buttonsY = panelTop() + panelHeight() - 78;
+		int buttonsY = panelTop() + panelHeight() - 54;
 		addRenderableWidget(Button.builder(
 				Component.translatable("menu.project_eklipse.consent.accept"),
 				btn -> decide(true)).bounds(cx - 134, buttonsY, 130, 20).build());
@@ -66,7 +66,7 @@ public final class ConsentScreen extends Screen {
 				btn -> decide(false)).bounds(cx + 4, buttonsY, 130, 20).build());
 		addRenderableWidget(Button.builder(
 				Component.translatable("menu.project_eklipse.consent.later"),
-				btn -> onClose()).bounds(cx - 65, buttonsY + 26, 130, 20).build());
+				btn -> onClose()).bounds(cx - 65, buttonsY + 24, 130, 20).build());
 	}
 
 	private void decide(boolean accepted) {
@@ -106,7 +106,8 @@ public final class ConsentScreen extends Screen {
 		int y = (h - ph) / 2;
 		graphics.fill(x, y, x + pw, y + ph, 0xE0050810);
 		graphics.outline(x, y, pw, ph, GOLD);
-		graphics.blit(LOGO, w / 2 - 80, y + 10, 160, 80,
+		int logoH = ph >= 300 ? 80 : 40;
+		graphics.blit(LOGO, w / 2 - logoH, y + 8, logoH * 2, logoH,
 				0.0f, 0.0f, 1.0f, 1.0f);
 	}
 
@@ -115,17 +116,28 @@ public final class ConsentScreen extends Screen {
 			int mouseX, int mouseY, float delta) {
 		super.extractRenderState(graphics, mouseX, mouseY, delta);
 		int cx = this.width / 2;
-		int y = panelTop() + 96;
+		boolean compact = panelHeight() < 300;
+		int y = panelTop() + (compact ? 54 : 96);
 		centered(graphics, Component.translatable(
 				"menu.project_eklipse.consent.title"), cx, y, GOLD);
-		y += 18;
+		y += compact ? 14 : 16;
 		for (int i = 1; i <= 5; i++) {
 			centered(graphics, Component.translatable(
 					"menu.project_eklipse.consent.line" + i), cx, y, WHITE);
-			y += 13;
+			y += compact ? 10 : 12;
 		}
+		drawRecommended(graphics, cx, y + 2);
 		centered(graphics, Component.translatable(
-				"menu.project_eklipse.consent.revoke"), cx, y + 2, ICE);
+				"menu.project_eklipse.consent.revoke"), cx, y + 30, ICE);
+	}
+
+	/** Recommandation d'Alexandre, visible mais sans pression :
+	 *  refus et « Plus tard » restent aussi faciles. */
+	private void drawRecommended(GuiGraphicsExtractor graphics, int cx, int y) {
+		centered(graphics, Component.translatable(
+				"menu.project_eklipse.recommend.line1"), cx, y, GOLD);
+		centered(graphics, Component.translatable(
+				"menu.project_eklipse.recommend.line2"), cx, y + 12, GOLD);
 	}
 
 	private void centered(GuiGraphicsExtractor graphics, Component text,
