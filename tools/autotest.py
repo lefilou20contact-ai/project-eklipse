@@ -269,6 +269,22 @@ check("décision consentement persistée", "consentement_decision" in read(
     and "consentDecided" in read("src/main/java/com/lefilou/projecteklipse/horror/EklipseConfig.java"))
 check("plus tard = session seulement", "shownThisSession" in _consent_screen)
 
+# Compagnons dès la page d'accueil (24/12, demande d'Alexandre)
+_comp_screen = read("src/client/java/com/lefilou/projecteklipse/client/CompanionScreen.java")
+check("écran compagnon titre", "class CompanionScreen extends Screen" in _comp_screen
+      and "companion.start" in _comp_screen and "companion.stop" in _comp_screen
+      and "pairingCode" in _comp_screen and "connectedDevices" in _comp_screen)
+check("bouton compagnons écran titre", "Screens.getButtons" in read(
+    "src/client/java/com/lefilou/projecteklipse/client/EclipseMenu.java")
+    and "new CompanionScreen(screen)" in read(
+    "src/client/java/com/lefilou/projecteklipse/client/EclipseMenu.java"))
+check("compagnon sans consentement = consentement d'abord",
+      "need_consent" in _comp_screen and "new ConsentScreen(this)" in _comp_screen)
+check("appareils connectés suivis", "connectedDevices" in read(
+    "src/main/java/com/lefilou/projecteklipse/companion/CompanionServer.java")
+    and "localAddress" in read(
+    "src/main/java/com/lefilou/projecteklipse/companion/CompanionServer.java"))
+
 print("== Logique pure Horizon (rustc --test) ==")
 if shutil.which("rustc"):
     with tempfile.TemporaryDirectory() as td:

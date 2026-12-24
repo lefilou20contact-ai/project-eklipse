@@ -1,5 +1,18 @@
 # Changelog
 
+## v0.7.5 — Compagnons dès la page d'accueil (24 décembre 2026)
+
+- **Fabric** : bouton « Compagnons (téléphone / écrans) » sur
+  l'écran titre, sans entrer dans un monde ni taper de commande.
+  Écran compagnon propre : état du serveur local,
+  démarrer/arrêter, adresse IP locale et code d'appairage à
+  6 chiffres affichés pour Android et la page iOS, nombre
+  d'appareils connectés, rappel opt-in et local uniquement.
+  Sans consentement, l'écran propose d'abord le consentement ;
+  aucun démarrage automatique. Horizon inchangé : menu custom
+  et compagnons impossibles en wasm.
+- Versions Fabric / Horizon / Android resynchronisées en 0.7.5.
+
 ## v0.7.4 — Consentement dès le lancement (24 décembre 2026)
 
 - **Fabric** : le consentement fichiers/compagnons est proposé

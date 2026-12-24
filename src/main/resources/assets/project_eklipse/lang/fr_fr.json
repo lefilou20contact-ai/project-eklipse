@@ -33,5 +33,18 @@
   "menu.project_eklipse.consent.revoke": "Retrait à tout moment : /eklipse consentement non",
   "menu.project_eklipse.consent.accept": "Accepter",
   "menu.project_eklipse.consent.refuse": "Refuser",
-  "menu.project_eklipse.consent.later": "Plus tard"
+  "menu.project_eklipse.consent.later": "Plus tard",
+  "menu.project_eklipse.companion.button": "Compagnons (téléphone / écrans)",
+  "menu.project_eklipse.companion.title": "Compagnons — autres écrans",
+  "menu.project_eklipse.companion.need_consent": "D'abord ton consentement : rien ne démarre sans lui.",
+  "menu.project_eklipse.companion.consent": "Donner mon consentement",
+  "menu.project_eklipse.companion.start": "Démarrer",
+  "menu.project_eklipse.companion.stop": "Arrêter",
+  "menu.project_eklipse.companion.back": "Retour",
+  "menu.project_eklipse.companion.running": "Serveur compagnon actif (réseau local uniquement)",
+  "menu.project_eklipse.companion.stopped": "Serveur compagnon arrêté",
+  "menu.project_eklipse.companion.code": "Code d'appairage : %s",
+  "menu.project_eklipse.companion.devices": "Appareils connectés : %s",
+  "menu.project_eklipse.companion.failed": "Démarrage impossible (port %s occupé ?)",
+  "menu.project_eklipse.companion.optin": "Opt-in et local uniquement : Android, page iOS, 2e écran."
 }

@@ -36,6 +36,9 @@ public final class CompanionServer {
 	private static final java.util.concurrent.atomic.AtomicInteger CODE_FAILURES =
 			new java.util.concurrent.atomic.AtomicInteger();
 	private static volatile long codeLockedUntil;
+	/** Appareils appairés vus récemment (IP -> dernier /events valide). */
+	private static final java.util.concurrent.ConcurrentHashMap<String, Long> DEVICES =
+			new java.util.concurrent.ConcurrentHashMap<>();
 
 	private CompanionServer() {
 	}
@@ -71,6 +74,7 @@ public final class CompanionServer {
 	public static synchronized void stop() {
 		RUNNING.set(false);
 		pairingCode = null;
+		DEVICES.clear();
 		synchronized (EVENTS) {
 			EVENTS.clear();
 		}
@@ -89,6 +93,36 @@ public final class CompanionServer {
 
 	public static String pairingCode() {
 		return pairingCode;
+	}
+
+	/** Nombre d'appareils appairés actifs (vus il y a moins d'une minute). */
+	public static int connectedDevices() {
+		long cutoff = System.currentTimeMillis() - 60_000;
+		DEVICES.entrySet().removeIf(e -> e.getValue() < cutoff);
+		return DEVICES.size();
+	}
+
+	/** Adresse IP locale à afficher pour l'appairage (réseau maison). */
+	public static String localAddress() {
+		try {
+			var interfaces = java.net.NetworkInterface.getNetworkInterfaces();
+			while (interfaces.hasMoreElements()) {
+				var ni = interfaces.nextElement();
+				if (!ni.isUp() || ni.isLoopback() || ni.isVirtual()) {
+					continue;
+				}
+				var addresses = ni.getInetAddresses();
+				while (addresses.hasMoreElements()) {
+					var addr = addresses.nextElement();
+					if (addr instanceof java.net.Inet4Address
+							&& addr.isSiteLocalAddress()) {
+						return addr.getHostAddress();
+					}
+				}
+			}
+		} catch (Exception ignored) {
+		}
+		return "<ip-de-ce-pc>";
 	}
 
 	/** Émet un événement horreur vers tous les compagnons appairés. */
@@ -177,6 +211,8 @@ public final class CompanionServer {
 					respond(out, 403, "application/json", "{\"error\":\"code invalide\"}");
 					return;
 				}
+				DEVICES.put(client.getInetAddress().getHostAddress(),
+						System.currentTimeMillis());
 				long since = parseSince(path);
 				StringBuilder body = new StringBuilder("{\"events\":[");
 				long last;

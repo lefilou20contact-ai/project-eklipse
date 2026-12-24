@@ -2,6 +2,8 @@ package com.lefilou.projecteklipse.client;
 
 import com.lefilou.projecteklipse.ProjectEklipse;
 import net.fabricmc.fabric.api.client.screen.v1.ScreenEvents;
+import net.fabricmc.fabric.api.client.screen.v1.Screens;
+import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphicsExtractor;
 import net.minecraft.client.gui.screens.DeathScreen;
@@ -37,7 +39,7 @@ public final class EclipseMenu {
 	private static final Component DEATH_TEXT =
 			Component.translatable("menu.project_eklipse.death");
 	private static final Component VERSION =
-			Component.literal("PROJECT: EKLIPSE v0.7.4");
+			Component.literal("PROJECT: EKLIPSE v0.7.5");
 	private static int versionWidth = -1;
 	private static long lastChime;
 
@@ -67,6 +69,13 @@ public final class EclipseMenu {
 				// titre, avant tout monde, tant que le joueur n'a pas
 				// tranché. Différé d'un tick pour ne pas changer
 				// d'écran pendant l'init du titre.
+				// Connexion compagnon dès la page d'accueil :
+				// bouton visible sur l'écran titre, sans monde
+				// ni commande. Aucun démarrage automatique.
+				Screens.getButtons(screen).add(Button.builder(
+						Component.translatable("menu.project_eklipse.companion.button"),
+						btn -> client.gui.setScreen(new CompanionScreen(screen)))
+						.bounds(12, 12, 190, 20).build());
 				if (ConsentScreen.shouldShow()) {
 					client.execute(() -> {
 						if (client.gui.screen() instanceof TitleScreen
@@ -181,7 +190,8 @@ public final class EclipseMenu {
 		}
 		if (screen instanceof PauseScreen || screen instanceof DeathScreen
 				|| screen instanceof TitleScreen
-				|| screen instanceof ConsentScreen) {
+				|| screen instanceof ConsentScreen
+				|| screen instanceof CompanionScreen) {
 			// ConsentScreen a sa propre identité, pas d'habillage
 			// générique par-dessus son panneau.
 			return false;
