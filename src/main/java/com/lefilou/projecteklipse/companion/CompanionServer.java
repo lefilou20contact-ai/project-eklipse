@@ -32,6 +32,10 @@ public final class CompanionServer {
 	private static volatile ServerSocket socket;
 	private static volatile String pairingCode;
 	private static long eventIndex;
+	private static final java.util.concurrent.Semaphore CLIENT_SLOTS = new java.util.concurrent.Semaphore(16);
+	private static final java.util.concurrent.atomic.AtomicInteger CODE_FAILURES =
+			new java.util.concurrent.atomic.AtomicInteger();
+	private static volatile long codeLockedUntil;
 
 	private CompanionServer() {
 	}
@@ -51,8 +55,13 @@ public final class CompanionServer {
 			ProjectEklipse.LOGGER.warn("Serveur compagnon: port {} indisponible", port, e);
 			return null;
 		}
+		synchronized (EVENTS) {
+			EVENTS.clear();
+			eventIndex = 0;
+		}
 		RUNNING.set(true);
-		Thread thread = new Thread(CompanionServer::acceptLoop, "project-eklipse-companion");
+		ServerSocket serverSocket = socket;
+		Thread thread = new Thread(() -> acceptLoop(serverSocket), "project-eklipse-companion");
 		thread.setDaemon(true);
 		thread.start();
 		ProjectEklipse.LOGGER.info("Serveur compagnon PROJECT: EKLIPSE sur le port {}", port);
@@ -84,6 +93,11 @@ public final class CompanionServer {
 
 	/** Émet un événement horreur vers tous les compagnons appairés. */
 	public static void emit(String type, String message) {
+		// Rien n'est accumulé compagnons éteints : avant, les anciens
+		// événements (screamer compris) étaient rejoués à l'appairage.
+		if (!RUNNING.get()) {
+			return;
+		}
 		synchronized (EVENTS) {
 			eventIndex++;
 			String json = "{\"index\":" + eventIndex
@@ -119,11 +133,21 @@ public final class CompanionServer {
 		return out.toString();
 	}
 
-	private static void acceptLoop() {
+	private static void acceptLoop(ServerSocket serverSocket) {
 		while (RUNNING.get()) {
 			try {
-				Socket client = socket.accept();
-				Thread t = new Thread(() -> handle(client), "project-eklipse-companion-client");
+				Socket client = serverSocket.accept();
+				if (!CLIENT_SLOTS.tryAcquire()) {
+					client.close();
+					continue;
+				}
+				Thread t = new Thread(() -> {
+					try {
+						handle(client);
+					} finally {
+						CLIENT_SLOTS.release();
+					}
+				}, "project-eklipse-companion-client");
 				t.setDaemon(true);
 				t.start();
 			} catch (IOException e) {
@@ -143,8 +167,8 @@ public final class CompanionServer {
 				BufferedReader in = new BufferedReader(
 						new InputStreamReader(client.getInputStream(), StandardCharsets.UTF_8));
 				OutputStream out = client.getOutputStream()) {
-			String requestLine = in.readLine();
-			if (requestLine == null || requestLine.length() > 2048) {
+			String requestLine = readLineLimited(in, 2048);
+			if (requestLine == null) {
 				return;
 			}
 			String path = requestLine.split(" ").length > 1 ? requestLine.split(" ")[1] : "/";
@@ -155,7 +179,9 @@ public final class CompanionServer {
 				}
 				long since = parseSince(path);
 				StringBuilder body = new StringBuilder("{\"events\":[");
+				long last;
 				synchronized (EVENTS) {
+					last = eventIndex;
 					boolean first = true;
 					for (String event : EVENTS) {
 						long idx = Long.parseLong(event.substring(9, event.indexOf(',')));
@@ -168,7 +194,7 @@ public final class CompanionServer {
 						}
 					}
 				}
-				body.append("],\"last\":").append(eventIndex).append('}');
+				body.append("],\"last\":").append(last).append('}');
 				respond(out, 200, "application/json", body.toString());
 			} else {
 				respond(out, 200, "text/html; charset=utf-8", CompanionPage.HTML);
@@ -177,8 +203,31 @@ public final class CompanionServer {
 		}
 	}
 
+	/** Lecture bornée : readLine() sans limite gonflait la mémoire
+	 *  sur une ligne sans \n jusqu'au timeout. */
+	private static String readLineLimited(BufferedReader in, int max) throws IOException {
+		StringBuilder line = new StringBuilder();
+		int c;
+		while ((c = in.read()) != -1) {
+			if (c == '\n') {
+				break;
+			}
+			if (line.length() >= max) {
+				return null;
+			}
+			if (c != '\r') {
+				line.append((char) c);
+			}
+		}
+		return line.length() == 0 && c == -1 ? null : line.toString();
+	}
+
 	/** Comparaison exacte du paramètre code (pas de préfixe accepté). */
 	private static boolean codeMatches(String path) {
+		// Anti brute-force du code à 6 chiffres : 20 échecs = 60 s de blocage.
+		if (System.currentTimeMillis() < codeLockedUntil) {
+			return false;
+		}
 		String expected = pairingCode;
 		if (expected == null) {
 			return false;
@@ -188,9 +237,16 @@ public final class CompanionServer {
 			return false;
 		}
 		String given = path.substring(i + 5).split("&")[0];
-		return java.security.MessageDigest.isEqual(
+		boolean ok = java.security.MessageDigest.isEqual(
 				given.getBytes(StandardCharsets.UTF_8),
 				expected.getBytes(StandardCharsets.UTF_8));
+		if (ok) {
+			CODE_FAILURES.set(0);
+		} else if (CODE_FAILURES.incrementAndGet() >= 20) {
+			CODE_FAILURES.set(0);
+			codeLockedUntil = System.currentTimeMillis() + 60_000;
+		}
+		return ok;
 	}
 
 	private static long parseSince(String path) {

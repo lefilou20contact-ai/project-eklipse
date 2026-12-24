@@ -52,24 +52,24 @@ public final class EklipseConfig {
 		}
 	}
 
-	public static boolean hasConsent() {
+	public static synchronized boolean hasConsent() {
 		load();
 		return Boolean.parseBoolean(PROPS.getProperty("consentement_fichiers", "false"));
 	}
 
-	public static void setConsent(boolean value) {
+	public static synchronized void setConsent(boolean value) {
 		load();
 		PROPS.setProperty("consentement_fichiers", Boolean.toString(value));
 		save();
 	}
 
-	public static boolean companionsEnabled() {
+	public static synchronized boolean companionsEnabled() {
 		load();
 		return hasConsent()
 				&& Boolean.parseBoolean(PROPS.getProperty("compagnons_actifs", "false"));
 	}
 
-	public static void setCompanionsEnabled(boolean value) {
+	public static synchronized void setCompanionsEnabled(boolean value) {
 		load();
 		PROPS.setProperty("compagnons_actifs", Boolean.toString(value));
 		save();
@@ -77,18 +77,18 @@ public final class EklipseConfig {
 
 	/** Screamer plein écran automatique : désactivé par défaut
 	 *  (version de test), réactivable par /eklipse screamer oui. */
-	public static boolean screamerEnabled() {
+	public static synchronized boolean screamerEnabled() {
 		load();
 		return Boolean.parseBoolean(PROPS.getProperty("screamer_actif", "false"));
 	}
 
-	public static void setScreamerEnabled(boolean value) {
+	public static synchronized void setScreamerEnabled(boolean value) {
 		load();
 		PROPS.setProperty("screamer_actif", Boolean.toString(value));
 		save();
 	}
 
-	public static int companionPort() {
+	public static synchronized int companionPort() {
 		load();
 		try {
 			int port = Integer.parseInt(PROPS.getProperty("compagnons_port", "8765"));
@@ -100,7 +100,8 @@ public final class EklipseConfig {
 
 	/** Dossier dédié unique où le mod a le droit d'écrire (avec consentement). */
 	public static Path dedicatedFolder() {
-		Path documents = Path.of(System.getProperty("user.home"), "Documents");
+		String home = System.getProperty("user.home");
+		Path documents = Path.of(home == null || home.isBlank() ? "." : home, "Documents");
 		return documents.resolve("ProjectEklipse");
 	}
 }

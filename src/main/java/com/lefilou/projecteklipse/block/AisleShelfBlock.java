@@ -2,6 +2,7 @@ package com.lefilou.projecteklipse.block;
 
 import com.lefilou.projecteklipse.item.ModItems;
 import com.lefilou.projecteklipse.sound.ModSounds;
+import com.lefilou.projecteklipse.world.ReserveDimension;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
 import net.minecraft.server.level.ServerLevel;
@@ -25,8 +26,9 @@ public class AisleShelfBlock extends Block {
 		if (!level.isClientSide() && player instanceof ServerPlayer serverPlayer
 				&& level instanceof ServerLevel serverLevel) {
 			int roll = serverLevel.getRandom().nextInt(100);
-			if (roll < 4) {
-				serverPlayer.getInventory().add(new ItemStack(ModItems.PRICE_TAG));
+			if (roll < 4 && ReserveDimension.isReserve(level)
+					&& ReserveDimension.countTags(serverPlayer) < ReserveDimension.TAGS_REQUIRED) {
+				ModItems.giveOrDrop(serverPlayer, new ItemStack(ModItems.PRICE_TAG));
 				serverPlayer.sendSystemMessage(Component.literal(
 						"§bDerrière les boîtes : une étiquette de prix oubliée."));
 			} else if (roll < 30) {

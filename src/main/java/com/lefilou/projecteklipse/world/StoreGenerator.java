@@ -25,6 +25,7 @@ public final class StoreGenerator {
 	private static final int HEIGHT = 6;
 	private static BlockPos storeOrigin;
 	private static boolean checked;
+	private static int failedAttempts;
 
 	private StoreGenerator() {
 	}
@@ -39,6 +40,7 @@ public final class StoreGenerator {
 	public static void reset() {
 		storeOrigin = null;
 		checked = false;
+		failedAttempts = 0;
 	}
 
 	public static void ensureStore(MinecraftServer server) {
@@ -52,18 +54,31 @@ public final class StoreGenerator {
 		int z = spawn.getZ() + 32;
 		int y = overworld.getHeight(Heightmap.Types.WORLD_SURFACE, x, z);
 		BlockPos origin = new BlockPos(x, y, z);
-		storeOrigin = origin;
-		BlockPos doorPos = origin.offset(WIDTH / 2, 1, DEPTH - 1);
-		if (overworld.getBlockState(doorPos).is(ModBlocks.RESERVE_DOOR)) {
-			ProjectEklipse.LOGGER.info("Galerie Éclipse déjà présente en {}", origin);
-			return;
+		// La hauteur de surface au coin peut changer (arbre, neige,
+		// construction du joueur) : chercher la porte existante dans
+		// la colonne avant de conclure que le magasin n'existe pas,
+		// sinon on reconstruisait par-dessus l'ancien, mannequins en
+		// double compris.
+		for (int dy = -16; dy <= 16; dy++) {
+			BlockPos doorPos = origin.offset(WIDTH / 2, 1 + dy, DEPTH - 1);
+			if (overworld.getBlockState(doorPos).is(ModBlocks.RESERVE_DOOR)) {
+				storeOrigin = origin.offset(0, dy, 0);
+				ProjectEklipse.LOGGER.info("Galerie Éclipse déjà présente en {}", storeOrigin);
+				return;
+			}
 		}
+		storeOrigin = origin;
 		try {
 			build(overworld, origin);
 		} catch (RuntimeException e) {
 			// Une génération qui échoue ne doit jamais faire planter
-			// le serveur ni boucler à chaque tick.
+			// le serveur ni boucler à chaque tick. Réessais bornés :
+			// avant, checked=true dès le départ, donc un échec
+			// transitoire = plus jamais de magasin dans ce monde.
 			ProjectEklipse.LOGGER.error("Génération de la Galerie Éclipse échouée", e);
+			if (++failedAttempts < 3) {
+				checked = false;
+			}
 			return;
 		}
 		for (ServerPlayer player : server.getPlayerList().getPlayers()) {

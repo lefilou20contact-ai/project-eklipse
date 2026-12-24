@@ -44,8 +44,13 @@ public class ProjectEklipseClient implements ClientModInitializer {
 		// Screamer pingouin plein écran, 0,7 s, ordonné par le serveur
 		// lors d'un appel caisse. Aucun voile permanent : juste le choc.
 		ClientPlayNetworking.registerGlobalReceiver(ScreamerPayload.TYPE,
-				(payload, context) -> screamerUntil =
-						System.currentTimeMillis() + 700);
+								(payload, context) -> {
+					// Opt-in local aussi : le réglage du serveur ne doit
+					// pas imposer le plein écran à un client qui l'a coupé.
+					if (com.lefilou.projecteklipse.horror.EklipseConfig.screamerEnabled()) {
+						screamerUntil = System.currentTimeMillis() + 700;
+					}
+				});
 		HudElementRegistry.addLast(ProjectEklipse.id("screamer_hud"),
 				(graphics, tickCounter) -> {
 					long left = screamerUntil - System.currentTimeMillis();

@@ -1,9 +1,9 @@
 id = "project_eklipse"
 name = "PROJECT: EKLIPSE — La Galerie de l'Éclipse"
-version = "0.7.1"
+version = "0.7.2"
 description = "Mod horreur : une galerie impeccable, un cycle d'éclipse en trois phases, des pingouins-clients qui observent, et une Réserve dont on ne sort qu'avec cinq étiquettes."
 authors = ["Eklipse"]
-license = "MIT"
+license = "CC0-1.0"
 api = "0.2"
 side = "both"
 capabilities = ["registries"]

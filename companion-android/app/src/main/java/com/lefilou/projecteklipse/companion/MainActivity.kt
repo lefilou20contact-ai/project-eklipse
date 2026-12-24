@@ -31,6 +31,7 @@ import kotlin.concurrent.thread
 class MainActivity : Activity() {
     @Volatile private var since = 0L
     @Volatile private var running = false
+    @Volatile private var generation = 0
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -77,21 +78,24 @@ class MainActivity : Activity() {
         button.setOnClickListener {
             if (running) {
                 running = false
+                generation++
                 button.text = "S'appairer"
                 status.text = "Arrêté. Les autres écrans se taisent."
             } else {
                 val ip = ipField.text.toString().trim()
                 val code = codeField.text.toString().trim()
-                if (ip.isEmpty() || code.length != 6) {
+                if (!ip.matches(Regex("[A-Za-z0-9.\-]+")) || !code.matches(Regex("\\d{6}"))) {
                     status.text = "IP du PC et code à 6 chiffres requis."
                     return@setOnClickListener
                 }
                 prefs.edit().putString("ip", ip).putString("code", code).apply()
                 running = true
-                since = 0L
+                // Ne pas rejouer les anciens événements à l'appairage.
+                since = Long.MAX_VALUE
+                val gen = ++generation
                 button.text = "Arrêter"
                 status.text = "Connecté. Écran gardé allumé."
-                pollLoop(ip, code, layout, message, status)
+                pollLoop(gen, ip, code, layout, message, status)
             }
         }
         layout.addView(title); layout.addView(ipField); layout.addView(codeField)
@@ -101,15 +105,16 @@ class MainActivity : Activity() {
 
     override fun onDestroy() {
         running = false
+        generation++
         super.onDestroy()
     }
 
     private fun pollLoop(
-        host: String, code: String,
+        gen: Int, host: String, code: String,
         layout: LinearLayout, message: TextView, status: TextView
     ) {
         thread {
-            while (running) {
+            while (running && gen == generation) {
                 try {
                     val conn = URL("http://$host:8765/events?code=$code&since=$since")
                         .openConnection() as HttpURLConnection
@@ -119,10 +124,15 @@ class MainActivity : Activity() {
                         runOnUiThread {
                             status.text = "Code invalide. Vérifie le code affiché en jeu."
                         }
+                        conn.disconnect()
                         Thread.sleep(3000)
                         continue
                     }
-                    val body = conn.inputStream.bufferedReader().readText()
+                    val body = try {
+                        conn.inputStream.bufferedReader().readText()
+                    } finally {
+                        conn.disconnect()
+                    }
                     val json = JSONObject(body)
                     since = json.optLong("last", since)
                     val events = json.optJSONArray("events")

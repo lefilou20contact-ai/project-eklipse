@@ -236,6 +236,20 @@ check("payload screamer conditionné au réglage",
       "EklipseConfig.screamerEnabled()" in director_java
       and 'screamer ? "screamer" : "message"' in director_java)
 
+# Audit bugs 24/12 (v0.7.2)
+check("giveOrDrop inventaire plein", "giveOrDrop" in read("src/main/java/com/lefilou/projecteklipse/item/ModItems.java"))
+check("article plafonné Fabric", "Tu as déjà tes" in read("src/main/java/com/lefilou/projecteklipse/block/ArticleBlock.java"))
+check("statue persistée NBT", "EklipseStatue" in read("src/main/java/com/lefilou/projecteklipse/entity/ClientPenguin.java"))
+check("clochette anti-spam", "tryAdvanceManual" in read("src/main/java/com/lefilou/projecteklipse/world/EclipseCycle.java"))
+check("caisse seulement Réserve Fabric", "Cette caisse ne sert que dans la Réserve" in read("src/main/java/com/lefilou/projecteklipse/world/ReserveDimension.java"))
+check("commande Horizon screamer", 'Command::new("eklipse screamer")' in lib)
+check("Horizon article seulement Réserve", "Les étiquettes ne se prennent que dans la Réserve" in lib)
+check("Android pas de rejeu événements", "Long.MAX_VALUE" in read("companion-android/app/src/main/java/com/lefilou/projecteklipse/companion/MainActivity.kt"))
+check("licence Horizon CC0", 'license = "CC0-1.0"' in read("horizon/horizon-mod.toml"))
+check("commandes sensibles protégées", "canAdmin" in cmds_fab and "isSingleplayerOwner" in cmds_fab)
+check("clients mesurés pas comptés", "clientsPresent" in director_java)
+check("compagnons éteints = pas d'accumulation", "if (!RUNNING.get())" in read("src/main/java/com/lefilou/projecteklipse/companion/CompanionServer.java"))
+
 print("== Logique pure Horizon (rustc --test) ==")
 if shutil.which("rustc"):
     with tempfile.TemporaryDirectory() as td:

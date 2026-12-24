@@ -36,10 +36,11 @@ public class ServiceBellBlock extends Block {
 				serverLevel.playSound(null, pos, ModSounds.PENGUIN_CALL, SoundSource.HOSTILE, 1.2f, 0.7f);
 				return InteractionResult.SUCCESS;
 			}
-			serverPlayer.sendSystemMessage(Component.literal(
-					"§7Ding. Quelque part, un client lève la tête."));
-			EclipseCycle.advance(serverLevel.getServer(),
+			boolean advanced = EclipseCycle.tryAdvanceManual(serverLevel.getServer(),
 					"clochette sonnée par " + serverPlayer.getGameProfile().name());
+			serverPlayer.sendSystemMessage(Component.literal(advanced
+					? "§7Ding. Quelque part, un client lève la tête."
+					: "§7Ding. La Galerie a déjà entendu. Patiente un peu."));
 			return InteractionResult.SUCCESS;
 		}
 		return InteractionResult.PASS;

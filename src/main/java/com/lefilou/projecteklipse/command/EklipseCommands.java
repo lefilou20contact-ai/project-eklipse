@@ -23,13 +23,33 @@ public final class EklipseCommands {
 	private EklipseCommands() {
 	}
 
+	/** Commandes sensibles (consentement, compagnons, screamer,
+	 *  téléports, spawns) : propriétaire solo ou gamemaster seulement.
+	 *  Avant, n'importe quel joueur d'un serveur pouvait accorder le
+	 *  consentement fichiers sur la machine hôte. */
+	private static boolean canAdmin(net.minecraft.commands.CommandSourceStack source) {
+		if (source.permissions().hasPermission(
+				net.minecraft.server.permissions.Permissions.COMMANDS_GAMEMASTER)) {
+			return true;
+		}
+		ServerPlayer player = source.getPlayer();
+		return player != null && source.getServer().isSingleplayerOwner(player.nameAndId());
+	}
+
 	public static void register() {
 		CommandRegistrationCallback.EVENT.register((dispatcher, registryAccess, environment) -> {
 			dispatcher.register(Commands.literal("eklipse")
-					.then(Commands.literal("consentement")
+					.executes(ctx -> {
+						ctx.getSource().sendSuccess(() -> Component.literal(
+								"§bPROJECT: EKLIPSE §7— /eklipse aide pour les commandes."), false);
+						return Command.SINGLE_SUCCESS;
+					})
+					.then(Commands.literal("consentement").requires(EklipseCommands::canAdmin)
 							.then(Commands.literal("oui").executes(ctx -> {
-								EklipseConfig.setConsent(true);
+								// Joueur d'abord : depuis la console, le consentement
+								// était accordé avant l'exception.
 								ServerPlayer player = ctx.getSource().getPlayerOrException();
+								EklipseConfig.setConsent(true);
 								HorrorFiles.onConsentGranted(player.getGameProfile().name());
 								ctx.getSource().sendSuccess(() -> Component.literal(
 										"§aConsentement accordé. §7Le mod créera ses fichiers uniquement dans "
@@ -47,7 +67,7 @@ public final class EklipseCommands {
 												+ "Tu peux supprimer le dossier ProjectEklipse."), false);
 								return Command.SINGLE_SUCCESS;
 							})))
-					.then(Commands.literal("compagnons")
+					.then(Commands.literal("compagnons").requires(EklipseCommands::canAdmin)
 							.then(Commands.literal("oui").executes(ctx -> {
 								if (!EklipseConfig.hasConsent()) {
 									ctx.getSource().sendFailure(Component.literal(
@@ -75,7 +95,7 @@ public final class EklipseCommands {
 										"§7Compagnons désactivés. Les autres écrans se taisent."), false);
 								return Command.SINGLE_SUCCESS;
 							})))
-					.then(Commands.literal("screamer")
+					.then(Commands.literal("screamer").requires(EklipseCommands::canAdmin)
 							.executes(ctx -> {
 								ctx.getSource().sendSuccess(() -> Component.literal(
 										EklipseConfig.screamerEnabled()
@@ -98,7 +118,7 @@ public final class EklipseCommands {
 												+ "les compagnons continuent, sans le visage plein écran."), false);
 								return Command.SINGLE_SUCCESS;
 							})))
-					.then(Commands.literal("test").executes(ctx -> {
+					.then(Commands.literal("test").requires(EklipseCommands::canAdmin).executes(ctx -> {
 						ServerPlayer player = ctx.getSource().getPlayerOrException();
 						if (!CompanionServer.isRunning()) {
 							ctx.getSource().sendFailure(Component.literal(
@@ -116,7 +136,7 @@ public final class EklipseCommands {
 					}))
 					.then(Commands.literal("carte").executes(ctx -> {
 						ServerPlayer player = ctx.getSource().getPlayerOrException();
-						player.getInventory().add(new ItemStack(ModItems.LOYALTY_CARD));
+						ModItems.giveOrDrop(player, new ItemStack(ModItems.LOYALTY_CARD));
 						ctx.getSource().sendSuccess(() -> Component.literal(
 								"§7Une carte de fidélité. Clic droit : phase d'éclipse et étiquettes."), false);
 						return Command.SINGLE_SUCCESS;
@@ -136,34 +156,51 @@ public final class EklipseCommands {
 										+ "Accroupi + clic droit : lire, demander, sonner deux fois (à vos risques)."), false);
 						return Command.SINGLE_SUCCESS;
 					}))
-					.then(Commands.literal("galerie").executes(ctx -> {
+					.then(Commands.literal("galerie").requires(EklipseCommands::canAdmin).executes(ctx -> {
 						ServerPlayer player = ctx.getSource().getPlayerOrException();
 						var origin = StoreGenerator.storeOrigin();
 						if (origin == null) {
 							ctx.getSource().sendFailure(Component.literal("§7La Galerie n'a pas encore ouvert..."));
 							return 0;
 						}
-						player.teleportTo(origin.getX() + 10.5, origin.getY() + 1, origin.getZ() + 1.5);
+						// Téléportation inter-dimension : depuis la Réserve,
+						// teleportTo gardait les coordonnées dans la mauvaise
+						// dimension.
+						player.teleport(new net.minecraft.world.level.portal.TeleportTransition(
+								ctx.getSource().getServer().overworld(),
+								new net.minecraft.world.phys.Vec3(origin.getX() + 10.5, origin.getY() + 1, origin.getZ() + 1.5),
+								net.minecraft.world.phys.Vec3.ZERO,
+								player.getYRot(), player.getXRot(), java.util.Set.of(),
+								net.minecraft.world.level.portal.TeleportTransition.DO_NOTHING));
 						ctx.getSource().sendSuccess(() -> Component.literal(
 								"§bBienvenue à la Galerie Éclipse. §7Ouverte 24h/24. Pour toujours."), false);
 						return Command.SINGLE_SUCCESS;
 					}))
-					.then(Commands.literal("reserve").executes(ctx -> {
+					.then(Commands.literal("reserve").requires(EklipseCommands::canAdmin).executes(ctx -> {
 						ServerPlayer player = ctx.getSource().getPlayerOrException();
 						ReserveDimension.enter(player, ctx.getSource().getLevel());
 						return Command.SINGLE_SUCCESS;
 					}))
-					.then(Commands.literal("clients").executes(ctx -> {
+					.then(Commands.literal("clients").requires(EklipseCommands::canAdmin).executes(ctx -> {
 						ServerPlayer player = ctx.getSource().getPlayerOrException();
 						var level = ctx.getSource().getLevel();
+						// Même plafond que le régisseur : la commande en
+						// boucle invoquait des clients sans limite (FPS).
+						int room = Math.max(0, 12 - com.lefilou.projecteklipse.horror.HorrorDirector.clientsPresent(level));
+						if (room == 0) {
+							ctx.getSource().sendFailure(Component.literal(
+									"§7La Galerie est pleine. Les clients déjà là suffisent."));
+							return 0;
+						}
 						int spawned = 0;
-						for (int i = 0; i < 3; i++) {
+						for (int i = 0; i < Math.min(3, room); i++) {
 							var penguin = ModEntities.CLIENT_PENGUIN.create(level,
 									net.minecraft.world.entity.EntitySpawnReason.EVENT);
 							if (penguin != null) {
 								penguin.setPos(player.getX() + (i - 1) * 4.0, player.getY(), player.getZ() + 6.0);
-								level.addFreshEntity(penguin);
-								spawned++;
+								if (level.addFreshEntity(penguin)) {
+									spawned++;
+								}
 							}
 						}
 						int count = spawned;

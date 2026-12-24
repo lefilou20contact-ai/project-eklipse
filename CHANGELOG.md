@@ -1,5 +1,39 @@
 # Changelog
 
+## v0.7.2 — Audit bugs (24 décembre 2026)
+
+- **Fabric, objets perdus** : étiquette/carte tombent aux pieds si
+  l'inventaire est plein au lieu de disparaître ; plafond de
+  5 étiquettes aussi côté Fabric (article non consommé au-delà).
+- **Fabric, mannequins** : statut statue persisté en NBT, ils ne
+  redeviennent plus des clients actifs après rechargement.
+- **Fabric, magasin** : porte existante cherchée dans la colonne
+  (hauteur de surface variable), réessais bornés si la génération
+  échoue au lieu de ne plus jamais générer.
+- **Fabric, Réserve** : cellule d'arrivée terminée si elle était en
+  cours de construction ; retour après redémarrage sans rafale
+  d'événements ; caisse/porte inutilisables hors de leur dimension.
+- **Fabric, commandes** : consentement non accordé depuis la
+  console, téléportation Galerie inter-dimension correcte,
+  plafond de clients aussi pour /eklipse clients, clochette
+  anti-spam (10 s entre avances manuelles), commandes sensibles
+  réservées au propriétaire solo / gamemaster, /eklipse sans
+  argument répond l'aide, compteur de clients mesuré dans le
+  monde au lieu d'incrémenté (plus de plafond définitif après
+  despawns), étiquettes farmables seulement dans la Réserve,
+  screamer aussi en opt-in côté client.
+- **Fabric, menu** : fond de menu seulement hors jeu (plus sur
+  livre/panneau en partie), carillon titre sans répétition au
+  redimensionnement.
+- **Horizon** : étiquettes/caisse seulement dans la Réserve,
+  plafond clients exact, commande /eklipse screamer (désactivé
+  par défaut, parité Fabric).
+- **Android compagnon** : pas de rejeu des anciens événements à
+  l'appairage, un seul thread de polling, validation IP/code.
+- **Divers** : licence Horizon alignée CC0, file d'écriture
+  fichiers bornée, événements compagnons non accumulés éteints.
+- Versions Fabric / Horizon / Android resynchronisées en 0.7.2.
+
 ## v0.7.1 — Screamer désactivable (23 décembre 2026)
 
 - **Screamer automatique désactivé par défaut** (version de test) :

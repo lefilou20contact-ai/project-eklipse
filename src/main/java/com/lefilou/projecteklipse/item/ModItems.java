@@ -15,6 +15,8 @@ import net.minecraft.world.InteractionResult;
 import net.minecraft.world.entity.player.Player;
 import net.minecraft.world.item.Item;
 import net.minecraft.world.level.Level;
+import net.minecraft.world.item.ItemStack;
+import net.minecraft.util.Prediction;
 
 /**
  * Objets du mod : l'étiquette de prix (la monnaie de la sortie)
@@ -63,5 +65,16 @@ public final class ModItems {
 	}
 
 	public static void register() {
+	}
+
+	/** Donne un objet sans le perdre si l'inventaire est plein :
+	 *  avant, add() échouait en silence et l'étiquette/carte
+	 *  disparaissait (article consommé, rien reçu). Le reste
+	 *  tombe aux pieds du joueur. */
+	public static void giveOrDrop(ServerPlayer player, ItemStack stack) {
+		player.getInventory().add(stack);
+		if (!stack.isEmpty()) {
+			player.drop(stack, false, Prediction.SERVER_ONLY);
+		}
 	}
 }

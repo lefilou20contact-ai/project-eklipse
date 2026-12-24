@@ -95,6 +95,16 @@ public final class ReserveBuilder {
 				buildColumn(level, pcx, pcz, x);
 			}
 			finishCell(level, pcx, pcz);
+		} else if (buildingColumn >= 0 && buildingKey == center) {
+			// Cellule d'arrivée en cours de construction par tranches :
+			// la terminer maintenant, sinon le joueur tombe dans une
+			// cellule à moitié construite et tick() la reconstruit
+			// par-dessus ensuite.
+			for (int x = buildingColumn; x < CELL; x++) {
+				buildColumn(level, pcx, pcz, x);
+			}
+			finishCell(level, pcx, pcz);
+			buildingColumn = -1;
 		}
 		ensureAround(level, blockX, blockZ, 2);
 	}

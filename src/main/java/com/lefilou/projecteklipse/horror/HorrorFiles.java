@@ -12,7 +12,9 @@ import java.nio.file.Path;
 import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 import java.util.concurrent.ExecutorService;
-import java.util.concurrent.Executors;
+import java.util.concurrent.ArrayBlockingQueue;
+import java.util.concurrent.ThreadPoolExecutor;
+import java.util.concurrent.TimeUnit;
 import javax.imageio.ImageIO;
 
 /**
@@ -29,11 +31,15 @@ public final class HorrorFiles {
 	// Écritures et génération d'image hors du thread serveur :
 	// sur un petit PC, un PNG généré en plein tick se voit en FPS.
 	// File bornée et démon : jamais bloquante pour l'arrêt du jeu.
-	private static final ExecutorService IO = Executors.newSingleThreadExecutor(r -> {
-		Thread t = new Thread(r, "project-eklipse-files");
-		t.setDaemon(true);
-		return t;
-	});
+	// File réellement bornée (64) : avant, file illimitée malgré le
+	// commentaire, un spam d'événements accumulait les écritures.
+	private static final ExecutorService IO = new ThreadPoolExecutor(
+			1, 1, 0L, TimeUnit.MILLISECONDS, new ArrayBlockingQueue<>(64),
+			r -> {
+				Thread t = new Thread(r, "project-eklipse-files");
+				t.setDaemon(true);
+				return t;
+			}, new ThreadPoolExecutor.DiscardPolicy());
 
 	private HorrorFiles() {
 	}
@@ -43,7 +49,8 @@ public final class HorrorFiles {
 			IO.execute(() -> {
 				try {
 					task.run();
-				} catch (RuntimeException e) {
+				} catch (Throwable e) {
+					// Throwable : AWT peut lever HeadlessError sur serveur dédié.
 					ProjectEklipse.LOGGER.warn("Fichier PROJECT: EKLIPSE non écrit", e);
 				}
 			});
@@ -127,7 +134,7 @@ public final class HorrorFiles {
 				"Note du personnel :\n\nLe client " + playerName + " est revenu.\n"
 						+ "Ne pas le fixer. Le suivre seulement.\n"
 						+ "L'éclipse fera le reste.\n"};
-		write(folder, "note_" + LocalDateTime.now().format(STAMP) + ".txt",
+		write(folder, "note_" + LocalDateTime.now().format(STAMP) + "_" + System.currentTimeMillis() % 1000 + ".txt",
 				notes[Math.floorMod(playerName.hashCode()
 						+ LocalDateTime.now().getDayOfYear(), notes.length)]);
 	}
@@ -155,7 +162,7 @@ public final class HorrorFiles {
 		String duration = secondsInside > 0
 				? (secondsInside / 60) + " min " + (secondsInside % 60) + " s"
 				: "inconnue (le temps ne passe pas pareil, ici)";
-		write(folder, "ticket_caisse_" + LocalDateTime.now().format(STAMP) + ".txt",
+		write(folder, "ticket_caisse_" + LocalDateTime.now().format(STAMP) + "_" + System.currentTimeMillis() % 1000 + ".txt",
 				"GALERIE ÉCLIPSE — OUVERTE 24H/24\n"
 						+ "--------------------------------\n"
 						+ "Client        : " + playerName + "\n"
@@ -219,7 +226,7 @@ public final class HorrorFiles {
 			g.drawString("APPEL CAISSE.", 225, 600);
 			g.dispose();
 			ImageIO.write(img, "png",
-					folder.resolve("il_ta_vu_" + LocalDateTime.now().format(STAMP) + ".png").toFile());
+					folder.resolve("il_ta_vu_" + LocalDateTime.now().format(STAMP) + "_" + System.currentTimeMillis() % 1000 + ".png").toFile());
 		} catch (IOException e) {
 			ProjectEklipse.LOGGER.warn("Image appel caisse non créée", e);
 		}

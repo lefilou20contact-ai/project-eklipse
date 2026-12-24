@@ -51,6 +51,10 @@ public final class ReserveDimension {
 
 	/** Entrée par la porte de la réserve, uniquement pendant l'éclipse totale. */
 	public static void enter(ServerPlayer player, ServerLevel from) {
+		if (isReserve(from)) {
+			player.sendSystemMessage(Component.literal("§7Tu es déjà dans la Réserve."));
+			return;
+		}
 		if (!EclipseCycle.isTotale()) {
 			player.sendSystemMessage(Component.literal(
 					"§7La porte de la réserve est verrouillée. §8Elle ne s'ouvre que pendant l'éclipse totale (phase actuelle : "
@@ -74,6 +78,10 @@ public final class ReserveDimension {
 
 	/** Sortie par la caisse de la Réserve, étiquettes à l'appui. */
 	public static void exitViaCheckout(ServerPlayer player, ServerLevel from) {
+		if (!isReserve(from)) {
+			player.sendSystemMessage(Component.literal("§b[Caisse] §7Cette caisse ne sert que dans la Réserve."));
+			return;
+		}
 		int tags = countTags(player);
 		if (tags < TAGS_REQUIRED) {
 			player.sendSystemMessage(Component.literal(

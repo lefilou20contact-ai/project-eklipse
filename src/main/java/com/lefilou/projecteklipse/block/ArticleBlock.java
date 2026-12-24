@@ -40,7 +40,17 @@ public class ArticleBlock extends Block {
 						labels[Math.floorMod(pos.hashCode(), labels.length)]));
 				return InteractionResult.SUCCESS;
 			}
-			serverPlayer.getInventory().add(new ItemStack(ModItems.PRICE_TAG));
+			if (!ReserveDimension.isReserve(level)) {
+				serverPlayer.sendSystemMessage(Component.literal(
+						"§7Article de vitrine. Les étiquettes ne se prennent que dans la Réserve."));
+				return InteractionResult.SUCCESS;
+			}
+			if (ReserveDimension.countTags(serverPlayer) >= ReserveDimension.TAGS_REQUIRED) {
+				serverPlayer.sendSystemMessage(Component.literal(
+						"§bTu as déjà tes " + ReserveDimension.TAGS_REQUIRED + " étiquettes. La caisse t'attend, près de l'entrée."));
+				return InteractionResult.SUCCESS;
+			}
+			ModItems.giveOrDrop(serverPlayer, new ItemStack(ModItems.PRICE_TAG));
 			if (level instanceof ServerLevel serverLevel) {
 				serverLevel.playSound(null, pos, ModSounds.PENGUIN_MURMUR, SoundSource.HOSTILE, 0.7f, 1.1f);
 			}

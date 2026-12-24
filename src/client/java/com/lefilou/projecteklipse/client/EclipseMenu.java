@@ -37,8 +37,9 @@ public final class EclipseMenu {
 	private static final Component DEATH_TEXT =
 			Component.translatable("menu.project_eklipse.death");
 	private static final Component VERSION =
-			Component.literal("PROJECT: EKLIPSE v0.7.1");
+			Component.literal("PROJECT: EKLIPSE v0.7.2");
 	private static int versionWidth = -1;
+	private static long lastChime;
 
 	private static final int GOLD = 0xFFE8C46A;
 	private static final int ICE = 0xFFBFD9E8;
@@ -51,8 +52,13 @@ public final class EclipseMenu {
 			if (screen instanceof TitleScreen) {
 				// Identité sonore dès l'écran titre : carillon
 				// interphone, une fois par ouverture du menu.
-				client.getSoundManager().play(SimpleSoundInstance.forUI(
-						ModSounds.INTERCOM_CHIME, 1.0f, 0.7f));
+				// AFTER_INIT refire au redimensionnement : anti-répétition.
+				long now = System.currentTimeMillis();
+				if (now - lastChime > 3000) {
+					lastChime = now;
+					client.getSoundManager().play(SimpleSoundInstance.forUI(
+							ModSounds.INTERCOM_CHIME, 1.0f, 0.7f));
+				}
 				ScreenEvents.afterBackground(screen).register(
 						(s, graphics, mouseX, mouseY, tick) -> drawBackground(graphics));
 				ScreenEvents.afterForeground(screen).register(
@@ -67,7 +73,7 @@ public final class EclipseMenu {
 									12, graphics.guiHeight() - 24, ICE, true);
 							graphics.fill(0, 0, graphics.guiWidth(), 2, GOLD);
 						});
-			} else if (isMenuScreen(screen)) {
+			} else if (isMenuScreen(client, screen)) {
 				// Tous les écrans de menu (options, mondes, multijoueur,
 				// création...) portent la même identité, pas seulement
 				// titre/pause/mort : avant, ils restaient 100 % vanilla.
@@ -154,7 +160,13 @@ public final class EclipseMenu {
 	/** Écrans de menu hors jeu : tout sauf inventaires/conteneurs,
 	 *  chat et HUD, identifiés par nom de classe pour ne pas dépendre
 	 *  d'une liste d'imports fragile entre versions. */
-	private static boolean isMenuScreen(Screen screen) {
+	private static boolean isMenuScreen(Minecraft client, Screen screen) {
+		// En jeu, seuls pause et mort sont habillés : avant, tout écran
+		// en *Screen (livre, panneau, etc.) recevait le fond de menu
+		// par-dessus le monde.
+		if (client.level != null) {
+			return false;
+		}
 		if (screen instanceof PauseScreen || screen instanceof DeathScreen
 				|| screen instanceof TitleScreen) {
 			return false;

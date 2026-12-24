@@ -30,6 +30,7 @@ import net.minecraft.world.phys.Vec3;
 public class ClientPenguin extends Monster {
 	private int callCooldown;
 	private boolean statue;
+	private boolean tagDropped;
 	// Optimisation petit PC : l'IA « réfléchit » tous les 4 ticks,
 	// décalée par entité, au lieu de recalculer chemin + ligne de vue
 	// à chaque tick pour chaque pingouin.
@@ -56,6 +57,36 @@ public class ClientPenguin extends Monster {
 	public void setStatue(boolean statue) {
 		this.statue = statue;
 		setNoAi(statue);
+		if (statue) {
+			setPersistenceRequired();
+		}
+	}
+
+	// Le statut de mannequin doit survivre au rechargement du chunk /
+	// redémarrage : sans ça, les mannequins de vitrine redevenaient
+	// des clients actifs qui erraient dans le magasin.
+	@Override
+	protected void addAdditionalSaveData(net.minecraft.world.level.storage.ValueOutput output) {
+		super.addAdditionalSaveData(output);
+		output.putBoolean("EklipseStatue", statue);
+	}
+
+	@Override
+	protected void readAdditionalSaveData(net.minecraft.world.level.storage.ValueInput input) {
+		super.readAdditionalSaveData(input);
+		setStatue(input.getBooleanOr("EklipseStatue", false));
+	}
+
+	@Override
+	public void checkDespawn() {
+		if (!statue) {
+			super.checkDespawn();
+		}
+	}
+
+	@Override
+	public boolean requiresCustomPersistence() {
+		return statue || super.requiresCustomPersistence();
 	}
 
 	@Override
@@ -115,7 +146,14 @@ public class ClientPenguin extends Monster {
 			HorrorDirector.onClientCall(player, serverLevel, blockPosition());
 			// Après l'appel, le client retourne sagement à son allée.
 			Vec3 away = position().subtract(player.position()).normalize().scale(16.0);
-			setPos(player.getX() + away.x, getY(), player.getZ() + away.z);
+			double tx = player.getX() + away.x;
+			double tz = player.getZ() + away.z;
+			// Ne pas se téléporter dans une étagère ou un mur.
+			var dest = net.minecraft.core.BlockPos.containing(tx, getY(), tz);
+			if (level().getBlockState(dest).isAir()
+					&& level().getBlockState(dest.above()).isAir()) {
+				setPos(tx, getY(), tz);
+			}
 			pathActive = false;
 		}
 	}
@@ -165,7 +203,9 @@ public class ClientPenguin extends Monster {
 
 	@Override
 	public void die(DamageSource source) {
-		if (!level().isClientSide() && !statue) {
+		if (!level().isClientSide() && !statue && !tagDropped
+				&& com.lefilou.projecteklipse.world.ReserveDimension.isReserve(level())) {
+			tagDropped = true;
 			HorrorDirector.onPenguinDeath();
 			var tag = new net.minecraft.world.entity.item.ItemEntity(level(), getX(), getY() + 0.5, getZ(),
 					new net.minecraft.world.item.ItemStack(ModItems.PRICE_TAG));

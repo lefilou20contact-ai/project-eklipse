@@ -122,7 +122,7 @@ public class ProjectEklipse implements ModInitializer {
 		boolean hasCard = player.getInventory().contains(
 				new ItemStack(ModItems.LOYALTY_CARD));
 		if (!hasCard) {
-			player.getInventory().add(new ItemStack(ModItems.LOYALTY_CARD));
+			ModItems.giveOrDrop(player, new ItemStack(ModItems.LOYALTY_CARD));
 		}
 		player.sendSystemMessage(Component.literal(
 				"§b[Interphone] §7Bienvenue à la Galerie Éclipse, "

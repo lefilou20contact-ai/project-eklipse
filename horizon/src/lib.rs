@@ -40,6 +40,7 @@ struct State {
     store_origin: Option<[i32; 3]>,
     reserve_built: bool,
     clients_spawned: u32,
+    screamer_enabled: bool,
     whisper_index: u64,
     tick: u64,
     last_event: Option<CompanionEvent>,
@@ -55,6 +56,7 @@ impl Default for State {
             store_origin: None,
             reserve_built: false,
             clients_spawned: 0,
+            screamer_enabled: false,
             whisper_index: 0,
             tick: 0,
             last_event: None,
@@ -179,6 +181,10 @@ impl GalleryBlock {
                 advance_eclipse(host);
             }
             Kind::Article => {
+                if !with_state(|s| s.in_reserve.contains(&click.player)) {
+                    tell(host, player, "Les étiquettes ne se prennent que dans la Réserve.".to_owned());
+                    return Some(InteractionResult::SuccessServer);
+                }
                 if !may_take_tag(with_state(|s| *s.tags.get(&click.player).unwrap_or(&0))) {
                     tell(host, player, format!(
                         "Tu as déjà tes {TAGS_REQUIRED} étiquettes. La caisse t'attend, près de l'entrée."
@@ -201,6 +207,10 @@ impl GalleryBlock {
                 ));
             }
             Kind::Door => {
+                if with_state(|s| s.in_reserve.contains(&click.player)) {
+                    tell(host, player, "Tu es déjà dans la Réserve.".to_owned());
+                    return Some(InteractionResult::SuccessServer);
+                }
                 let (phase, secs) = with_state(|s| (s.cycle.phase, s.cycle.seconds_left()));
                 if phase != Phase::Totale {
                     tell(host, player, format!(
@@ -217,6 +227,10 @@ impl GalleryBlock {
                 }
             }
             Kind::Checkout => {
+                if !with_state(|s| s.in_reserve.contains(&click.player)) {
+                    tell(host, player, "[Caisse] Cette caisse ne sert que dans la Réserve.".to_owned());
+                    return Some(InteractionResult::SuccessServer);
+                }
                 let tags = with_state(|s| *s.tags.get(&click.player).unwrap_or(&0));
                 if tags < TAGS_REQUIRED {
                     tell(host, player, format!("[Caisse] Il vous manque des articles : {tags}/{TAGS_REQUIRED} étiquettes. La sortie reste fermée."));
@@ -333,6 +347,9 @@ impl Hooks for Mod {
             Command::new("eklipse consentement non"),
             Command::new("eklipse compagnons oui"),
             Command::new("eklipse compagnons non"),
+            Command::new("eklipse screamer"),
+            Command::new("eklipse screamer oui"),
+            Command::new("eklipse screamer non"),
         ]);
     }
 
@@ -377,6 +394,10 @@ impl Hooks for Mod {
             }
             "reserve" => {
                 if let (Some(p), Some(n)) = (player, name.clone()) {
+                    if with_state(|s| player.map(|pl| s.in_reserve.contains(&pl.uuid())).unwrap_or(false)) {
+                        tell(host, p, "Tu es déjà dans la Réserve.".to_owned());
+                        return Flow::Cancel;
+                    }
                     let phase = with_state(|s| s.cycle.phase);
                     if phase != Phase::Totale {
                         tell(host, p, "La réserve ne s'ouvre qu'en éclipse totale. Sonnez la clochette.".to_owned());
@@ -395,15 +416,16 @@ impl Hooks for Mod {
                     ));
                     return Flow::Cancel;
                 }
-                with_state(|s| s.clients_spawned += 3);
-                for i in 0..3 {
+                let count = 3.min(MAX_CLIENTS - already);
+                with_state(|s| s.clients_spawned += count);
+                for i in 0..count as i32 {
                     run(host, &format!(
                         "summon project_eklipse:client_penguin {} {} {} {{PersistenceRequired:1b}}",
                         pos[0] as i32 + (i - 1) * 4, pos[1] as i32, pos[2] as i32 + 6
                     ));
                 }
                 let _ = host.commands().feedback(Text::literal(
-                    "3 clients sont entrés. Ne les fixez pas. Ne les ignorez pas non plus.".to_owned(),
+                    format!("{count} client(s) sont entrés. Ne les fixez pas. Ne les ignorez pas non plus."),
                 ));
             }
             "carte" => {
@@ -440,9 +462,21 @@ impl Hooks for Mod {
                     "Compagnons désactivés. Les autres écrans se taisent.".to_owned()
                 }));
             }
+            "screamer" => {
+                let enabled = match arg.as_str() {
+                    "oui" => with_state(|s| { s.screamer_enabled = true; true }),
+                    "non" => with_state(|s| { s.screamer_enabled = false; false }),
+                    _ => with_state(|s| s.screamer_enabled),
+                };
+                let _ = host.commands().feedback(Text::literal(if enabled {
+                    "Screamer automatique : activé (noté ; le plein écran reste Fabric). Couper : /eklipse screamer non".to_owned()
+                } else {
+                    "Screamer automatique : désactivé (version de test). Réactiver : /eklipse screamer oui".to_owned()
+                }));
+            }
             _ => {
                 let _ = host.commands().feedback(Text::literal(
-                    "PROJECT: EKLIPSE — /eklipse phase|magasin|galerie|reserve|clients|carte|consentement|compagnons. Clic droit : clochette, comptoir, étagères, articles, plafonniers, porte, caisse.".to_owned(),
+                    "PROJECT: EKLIPSE — /eklipse phase|magasin|galerie|reserve|clients|carte|consentement|compagnons|screamer. Clic droit : clochette, comptoir, étagères, articles, plafonniers, porte, caisse.".to_owned(),
                 ));
             }
         }

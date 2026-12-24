@@ -38,6 +38,7 @@ public final class EclipseCycle {
 
 	private static Phase phase = Phase.CLAIRE;
 	private static int ticksLeft = Phase.CLAIRE.durationTicks;
+	private static long lastManualAdvance = Long.MIN_VALUE / 2;
 
 	private EclipseCycle() {
 	}
@@ -50,6 +51,21 @@ public final class EclipseCycle {
 	public static void reset() {
 		phase = Phase.CLAIRE;
 		ticksLeft = Phase.CLAIRE.durationTicks;
+		lastManualAdvance = Long.MIN_VALUE / 2;
+	}
+
+	/** Avance manuelle (clochette) avec anti-spam : sonner en boucle
+	 *  faisait défiler les phases en quelques secondes. 10 s minimum
+	 *  entre deux avances manuelles ; le cycle naturel et l'appel
+	 *  caisse ne sont pas concernés. */
+	public static boolean tryAdvanceManual(MinecraftServer server, String reason) {
+		long now = server.overworld().getGameTime();
+		if (now - lastManualAdvance < 200) {
+			return false;
+		}
+		lastManualAdvance = now;
+		advance(server, reason);
+		return true;
 	}
 
 	public static boolean isTotale() {
@@ -62,12 +78,20 @@ public final class EclipseCycle {
 
 	public static void tick(MinecraftServer server) {
 		if (--ticksLeft <= 0) {
+			lastManualAdvance = Long.MIN_VALUE / 2;
 			advance(server, "Le cycle suit son cours.");
 		}
 	}
 
 	/** Fait passer à la phase suivante (clochette, hurlement, ou temps écoulé). */
 	public static void advance(MinecraftServer server, String reason) {
+		// Anti-rafale global : 12 clients qui hurlent le même tick ne
+		// doivent pas avancer 12 phases d'un coup.
+		long now = server.overworld().getGameTime();
+		if (now - lastManualAdvance < 100) {
+			return;
+		}
+		lastManualAdvance = now;
 		phase = phase.next();
 		ticksLeft = phase.durationTicks;
 		String announcement = switch (phase) {

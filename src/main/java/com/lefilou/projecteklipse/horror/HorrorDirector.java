@@ -58,6 +58,15 @@ public final class HorrorDirector {
 
 	/** Un client du régisseur est mort : la place se libère, sinon
 	 *  plus aucun client n'arrivait après 12 spawns, pour toujours. */
+	/** Clients réellement présents : le compteur incrémental fuyait
+	 *  (despawn, déchargement, /kill ne décrémentaient pas) jusqu'au
+	 *  plafond définitif, et repartait à 0 au redémarrage par-dessus
+	 *  les pingouins persistés. On mesure, on ne compte pas. */
+	public static int clientsPresent(ServerLevel level) {
+		return level.getEntities(ModEntities.CLIENT_PENGUIN,
+				e -> !e.isRemoved()).size();
+	}
+
 	public static void onPenguinDeath() {
 		penguinsSpawned = Math.max(0, penguinsSpawned - 1);
 	}
@@ -142,7 +151,11 @@ public final class HorrorDirector {
 				ReserveBuilder.ensureAround(reserve,
 						player.blockPosition().getX(), player.blockPosition().getZ(), 1);
 			}
-			long entered = ENTERED_AT.getOrDefault(player.getUUID(), 0L);
+			// Joueur revenu dans la Réserve après redémarrage/reconnexion :
+			// sans entrée connue, inside valait le temps total du monde
+			// et tous les événements partaient d'un coup.
+			long entered = ENTERED_AT.computeIfAbsent(player.getUUID(),
+					id -> reserve.getGameTime());
 			long inside = reserve.getGameTime() - entered;
 			// Musique d'ascenseur, très basse, légèrement fausse.
 			if (tickCounter % 200 == 0) {
@@ -165,7 +178,8 @@ public final class HorrorDirector {
 						ModSounds.FOOTSTEPS_BEHIND, SoundSource.HOSTILE, 0.8f, 0.95f);
 			}
 			// Les clients arrivent quand l'éclipse n'est plus Claire.
-			if (inside > 600 && tickCounter % 500 == 0 && penguinsSpawned < 12
+			if (inside > 600 && tickCounter % 500 == 0
+					&& clientsPresent(reserve) < 12
 					&& EclipseCycle.phase() != EclipseCycle.Phase.CLAIRE
 					&& reserve.getRandom().nextInt(2) == 0) {
 				spawnClientNear(reserve, player);
@@ -192,13 +206,14 @@ public final class HorrorDirector {
 		double dist = 20 + level.getRandom().nextInt(10);
 		int x = (int) (player.getX() + Math.cos(angle) * dist);
 		int z = (int) (player.getZ() + Math.sin(angle) * dist);
-		ReserveBuilder.ensureAround(level, x, z, 1);
+		ReserveBuilder.ensureArea(level, x, z);
 		var penguin = ModEntities.CLIENT_PENGUIN.create(level,
 				net.minecraft.world.entity.EntitySpawnReason.EVENT);
 		if (penguin != null) {
 			penguin.setPos(x + 0.5, ReserveDimension.FLOOR_Y + 1, z + 0.5);
-			level.addFreshEntity(penguin);
-			penguinsSpawned++;
+			if (level.addFreshEntity(penguin)) {
+				penguinsSpawned++;
+			}
 		}
 	}
 }
