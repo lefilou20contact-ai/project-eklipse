@@ -1,5 +1,19 @@
 # Changelog
 
+## v0.7.8 — Monde de poche (24 décembre 2026)
+
+- **Fabric** : événement rare, notification creepy interphone et
+  téléphone, puis téléportation dans une poche fermée de la
+  Réserve. Bloqué jusqu'à résolution : arracher 3 étiquettes
+  cachées et passer à la caisse miniature, retour exact à la
+  position et dimension d'origine, inventaire préservé.
+  Anti-softlock : retour automatique après 8 min, commande
+  `/eklipse secours` après 3 min, mort et reconnexion gérées.
+  Premier passage après environ 10 min, cooldown 12 à 25 min,
+  consentement requis, pas pendant un village ou une corruption.
+  Test admin : `/eklipse evenement poche`. Horizon inchangé.
+- Versions Fabric / Horizon / Android resynchronisées en 0.7.8.
+
 ## v0.7.7 — Téléphone vivant, village, corruption (24 décembre 2026)
 
 - **Fabric, téléphone** : événements aléatoires bornés sur le

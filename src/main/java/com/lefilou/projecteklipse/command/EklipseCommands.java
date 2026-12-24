@@ -158,6 +158,18 @@ public final class EklipseCommands {
 										"\u00a77Cin\u00e9matique village lanc\u00e9e devant toi."), false);
 								return Command.SINGLE_SUCCESS;
 							}))
+							.then(Commands.literal("poche").executes(ctx -> {
+								ServerPlayer player = ctx.getSource().getPlayerOrException();
+								if (!com.lefilou.projecteklipse.horror.HorrorDirector
+										.forcePocket(player)) {
+									ctx.getSource().sendFailure(Component.literal(
+											"\u00a77Poche impossible ici ou d\u00e9j\u00e0 en cours."));
+									return 0;
+								}
+								ctx.getSource().sendSuccess(() -> Component.literal(
+										"\u00a77Notification envoy\u00e9e. Ne bouge pas."), false);
+								return Command.SINGLE_SUCCESS;
+							}))
 							.then(Commands.literal("corruption").executes(ctx -> {
 								ServerPlayer player = ctx.getSource().getPlayerOrException();
 								if (!com.lefilou.projecteklipse.horror.HorrorDirector
@@ -170,6 +182,18 @@ public final class EklipseCommands {
 										"\u00a77Un chunk proche se corrompt, restauration dans 20 s."), false);
 								return Command.SINGLE_SUCCESS;
 							})))
+					.then(Commands.literal("secours").executes(ctx -> {
+						ServerPlayer player = ctx.getSource().getPlayerOrException();
+						if (!com.lefilou.projecteklipse.horror.HorrorDirector
+								.rescuePocket(player)) {
+							ctx.getSource().sendFailure(Component.literal(
+									"\u00a77Secours indisponible : pas dans la poche, ou moins de 3 minutes dedans."));
+							return 0;
+						}
+						ctx.getSource().sendSuccess(() -> Component.literal(
+								"\u00a77Secours. Tu es sorti de la poche."), false);
+						return Command.SINGLE_SUCCESS;
+					}))
 					.then(Commands.literal("carte").executes(ctx -> {
 						ServerPlayer player = ctx.getSource().getPlayerOrException();
 						ModItems.giveOrDrop(player, new ItemStack(ModItems.LOYALTY_CARD));
@@ -187,7 +211,7 @@ public final class EklipseCommands {
 					}))
 					.then(Commands.literal("aide").executes(ctx -> {
 						ctx.getSource().sendSuccess(() -> Component.literal(
-								"§bPROJECT: EKLIPSE §7— /eklipse phase|magasin|carte|galerie|reserve|clients|consentement|compagnons|screamer|test|evenement. "
+								"§bPROJECT: EKLIPSE §7— /eklipse phase|magasin|carte|galerie|reserve|clients|consentement|compagnons|screamer|test|evenement|secours. "
 										+ "Clic droit : clochette, comptoir, étagères, articles, plafonniers, porte, caisse. "
 										+ "Accroupi + clic droit : lire, demander, sonner deux fois (à vos risques)."), false);
 						return Command.SINGLE_SUCCESS;

@@ -45,7 +45,7 @@ public class ArticleBlock extends Block {
 						"§7Article de vitrine. Les étiquettes ne se prennent que dans la Réserve."));
 				return InteractionResult.SUCCESS;
 			}
-			if (ReserveDimension.countTags(serverPlayer) >= ReserveDimension.TAGS_REQUIRED) {
+			if (ReserveDimension.countTags(serverPlayer) >= HorrorDirector.pocketTagCap(serverPlayer)) {
 				serverPlayer.sendSystemMessage(Component.literal(
 						"§bTu as déjà tes " + ReserveDimension.TAGS_REQUIRED + " étiquettes. La caisse t'attend, près de l'entrée."));
 				return InteractionResult.SUCCESS;

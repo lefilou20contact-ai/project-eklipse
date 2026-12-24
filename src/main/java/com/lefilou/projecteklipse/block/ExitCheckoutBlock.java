@@ -25,7 +25,9 @@ public class ExitCheckoutBlock extends Block {
 			Player player, BlockHitResult hit) {
 		if (!level.isClientSide() && player instanceof ServerPlayer serverPlayer
 				&& level instanceof ServerLevel serverLevel) {
-			ReserveDimension.exitViaCheckout(serverPlayer, serverLevel);
+			if (!com.lefilou.projecteklipse.horror.HorrorDirector.tryPocketExit(serverPlayer)) {
+				ReserveDimension.exitViaCheckout(serverPlayer, serverLevel);
+			}
 			return InteractionResult.SUCCESS;
 		}
 		return InteractionResult.PASS;

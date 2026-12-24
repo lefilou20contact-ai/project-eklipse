@@ -47,6 +47,22 @@ public final class HorrorDirector {
 	// puis restaurés, jamais de destruction irréversible.
 	private static int nextCorruptionAt = 6000;
 	private static Corruption corruption;
+	// Monde de poche : notification creepy, téléportation, bloqué
+	// jusqu'à résolution, retour exact, secours anti-softlock.
+	private static final Map<UUID, PocketState> POCKETS = new HashMap<>();
+	private static int nextPocketAt = 12000;
+	public static final BlockPos POCKET_CENTER = new BlockPos(10000, 65, 10000);
+	public static final int POCKET_TAGS = 3;
+
+	private static final class PocketState {
+		net.minecraft.resources.ResourceKey<net.minecraft.world.level.Level> originDimension;
+		net.minecraft.world.phys.Vec3 originPos;
+		float originYaw;
+		float originPitch;
+		int baselineTags;
+		int stage; // 0 notification, 1 bloqué dedans
+		int stageTick;
+	}
 
 	private static final class VillageState {
 		BlockPos center;
@@ -102,6 +118,8 @@ public final class HorrorDirector {
 		nextPhoneAt = 3600;
 		nextCorruptionAt = 6000;
 		villageCooldownUntil = 0;
+		POCKETS.clear();
+		nextPocketAt = 12000;
 	}
 
 	public static void onDisconnect(java.util.UUID playerId) {
@@ -181,6 +199,7 @@ public final class HorrorDirector {
 		tickPhoneEvents(server);
 		tickVillage(server);
 		tickCorruption(server);
+		tickPocket(server);
 		ServerLevel reserve = server.getLevel(ReserveDimension.RESERVE);
 		if (reserve == null) {
 			return;
@@ -625,6 +644,262 @@ public final class HorrorDirector {
 			}
 		}
 		corruption = null;
+	}
+
+
+	// ---------- Monde de poche ----------
+
+	/** Rare : premier passage après ~10 min, puis cooldown
+	 *  12 à 25 min. Notification creepy, puis téléportation dans
+	 *  une poche fermée de la Réserve, loin de tout. Objectif :
+	 *  arracher 3 étiquettes cachées et passer à la caisse
+	 *  miniature. Retour exact à l'origine. Secours : retour
+	 *  automatique après 8 min, /eklipse secours après 3 min,
+	 *  mort ou reconnexion hors poche = état nettoyé. */
+	private static void tickPocket(MinecraftServer server) {
+		for (var entry : new ArrayList<>(POCKETS.entrySet())) {
+			ServerPlayer player = server.getPlayerList().getPlayer(entry.getKey());
+			PocketState state = entry.getValue();
+			if (player == null) {
+				continue;
+			}
+			if (state.stage == 0 && tickCounter - state.stageTick >= 60) {
+				enterPocket(player, state);
+			} else if (state.stage == 1) {
+				if (!ReserveDimension.isReserve(player.level())
+						|| player.blockPosition().distSqr(POCKET_CENTER) > 64 * 64) {
+					// Mort/respawn ou sortie externe : pas de softlock.
+					POCKETS.remove(entry.getKey());
+					continue;
+				}
+				int inside = tickCounter - state.stageTick;
+				if (inside == 4800) {
+					player.sendSystemMessage(Component.literal(
+							"§8[Interphone] §7La poche se referme dans 4 minutes. Trouve les étiquettes."));
+				}
+				if (inside >= 9600) {
+					player.sendSystemMessage(Component.literal(
+							"§8[Interphone] §7Temps écoulé. La Galerie te rend, pour cette fois."));
+					exitPocket(player, false);
+				}
+			}
+		}
+		if (tickCounter < nextPocketAt || !POCKETS.isEmpty()
+				|| corruption != null || !EklipseConfig.hasConsent()
+				|| VILLAGES.values().stream().anyMatch(st -> st.stage >= 1)) {
+			return;
+		}
+		for (ServerPlayer player : server.getPlayerList().getPlayers()) {
+			if (!ReserveDimension.isReserve(player.level())
+					&& startPocket(player)) {
+				return;
+			}
+		}
+		nextPocketAt = tickCounter + 2400;
+	}
+
+	/** Poche forcée pour tester, hors cooldown. */
+	public static boolean forcePocket(ServerPlayer player) {
+		return !ReserveDimension.isReserve(player.level())
+				&& !POCKETS.containsKey(player.getUUID()) && startPocket(player);
+	}
+
+	private static boolean startPocket(ServerPlayer player) {
+		PocketState state = new PocketState();
+		state.originDimension = player.level().dimension();
+		state.originPos = player.position();
+		state.originYaw = player.getYRot();
+		state.originPitch = player.getXRot();
+		state.baselineTags = ReserveDimension.countTags(player);
+		state.stage = 0;
+		state.stageTick = tickCounter;
+		POCKETS.put(player.getUUID(), state);
+		player.sendSystemMessage(Component.literal(
+				"§8[Notification] §7La Galerie t'a choisi, " + player.getGameProfile().name()
+						+ ". Ne bouge pas. Elle arrive."));
+		CompanionServer.emit(EklipseConfig.screamerEnabled() ? "flash" : "vibrate",
+				"NOTIFICATION — La Galerie t'a choisi. Ne bouge pas.");
+		player.level().playSound(null, player.blockPosition(),
+				ModSounds.INTERCOM_CHIME, SoundSource.HOSTILE, 1.0f, 0.5f);
+		nextPocketAt = tickCounter + 14400
+				+ player.level().getRandom().nextInt(15600);
+		return true;
+	}
+
+	private static void enterPocket(ServerPlayer player, PocketState state) {
+		ServerLevel reserve = player.level().getServer().getLevel(ReserveDimension.RESERVE);
+		if (reserve == null) {
+			POCKETS.remove(player.getUUID());
+			return;
+		}
+		buildPocket(reserve);
+		state.stage = 1;
+		state.stageTick = tickCounter;
+		if (ServerPlayNetworking.canSend(player, BlackoutPayload.TYPE)) {
+			ServerPlayNetworking.send(player,
+					new BlackoutPayload(EklipseConfig.screamerEnabled()));
+		}
+		player.teleport(new net.minecraft.world.level.portal.TeleportTransition(
+				reserve, new net.minecraft.world.phys.Vec3(
+						POCKET_CENTER.getX() + 0.5, POCKET_CENTER.getY(),
+						POCKET_CENTER.getZ() + 0.5),
+				net.minecraft.world.phys.Vec3.ZERO, state.originYaw, state.originPitch,
+				java.util.Set.of(),
+				net.minecraft.world.level.portal.TeleportTransition.DO_NOTHING));
+		player.sendSystemMessage(Component.literal(
+				"§8[Interphone] §7Bienvenue dans la poche. Arrache " + POCKET_TAGS
+						+ " étiquettes cachées, puis passe à la caisse. Aucune autre sortie."));
+		CompanionServer.emit("vibrate", "Tu es dans la poche. 3 étiquettes, puis la caisse.");
+	}
+
+	/** Petite pièce fermée 17x17, reconstruite à chaque événement :
+	 *  sol froid, murs, plafonniers, étagères, 3 articles étiquetés
+	 *  aux coins, caisse miniature, un mannequin qui regarde. */
+	private static void buildPocket(ServerLevel level) {
+		int cx = POCKET_CENTER.getX();
+		int cy = POCKET_CENTER.getY() - 1;
+		int cz = POCKET_CENTER.getZ();
+		var floor = com.lefilou.projecteklipse.block.ModBlocks.COLD_FLOOR.defaultBlockState();
+		var wall = com.lefilou.projecteklipse.block.ModBlocks.GALLERY_WALL.defaultBlockState();
+		var ceiling = com.lefilou.projecteklipse.block.ModBlocks.CEILING_PANEL.defaultBlockState();
+		var lamp = com.lefilou.projecteklipse.block.ModBlocks.ECLIPSE_LAMP.defaultBlockState();
+		var shelf = com.lefilou.projecteklipse.block.ModBlocks.AISLE_SHELF.defaultBlockState();
+		var article = com.lefilou.projecteklipse.block.ModBlocks.ARTICLE.defaultBlockState();
+		var air = net.minecraft.world.level.block.Blocks.AIR.defaultBlockState();
+		for (int dx = -8; dx <= 8; dx++) {
+			for (int dz = -8; dz <= 8; dz++) {
+				boolean edge = Math.abs(dx) == 8 || Math.abs(dz) == 8;
+				level.setBlock(new BlockPos(cx + dx, cy, cz + dz), floor, 3);
+				level.setBlock(new BlockPos(cx + dx, cy + 6, cz + dz),
+						(dx % 4 == 0 && dz % 4 == 0) ? lamp : ceiling, 3);
+				for (int y = 1; y <= 5; y++) {
+					var state = edge ? wall : air;
+					if (!edge && y <= 3 && (dx == -5 || dx == 5) && dz % 3 == 0) {
+						state = shelf;
+					}
+					level.setBlock(new BlockPos(cx + dx, cy + y, cz + dz), state, 3);
+				}
+			}
+		}
+		// Les 3 étiquettes à résoudre, aux coins, à hauteur de main.
+		level.setBlock(new BlockPos(cx - 7, cy + 2, cz - 7), article, 3);
+		level.setBlock(new BlockPos(cx + 7, cy + 2, cz - 7), article, 3);
+		level.setBlock(new BlockPos(cx, cy + 2, cz + 7), article, 3);
+		// Caisse miniature de sortie, près du mur sud.
+		level.setBlock(new BlockPos(cx, cy + 1, cz - 6),
+				com.lefilou.projecteklipse.block.ModBlocks.CHECKOUT_COUNTER.defaultBlockState(), 3);
+		level.setBlock(new BlockPos(cx, cy + 2, cz - 6),
+				com.lefilou.projecteklipse.block.ModBlocks.EXIT_CHECKOUT.defaultBlockState(), 3);
+		level.setBlock(new BlockPos(cx + 2, cy + 1, cz - 6),
+				com.lefilou.projecteklipse.block.ModBlocks.SERVICE_BELL.defaultBlockState(), 3);
+		var penguin = ModEntities.CLIENT_PENGUIN.create(level,
+				net.minecraft.world.entity.EntitySpawnReason.EVENT);
+		if (penguin != null) {
+			penguin.setPos(cx - 3.5, cy + 1, cz - 3.5);
+			penguin.setStatue(true);
+			penguin.setInvulnerable(true);
+			level.addFreshEntity(penguin);
+		}
+	}
+
+	public static boolean inPocket(ServerPlayer player) {
+		PocketState state = POCKETS.get(player.getUUID());
+		return state != null && state.stage == 1;
+	}
+
+	/** Plafond d'étiquettes pendant la poche : celles d'avant + 3. */
+	public static int pocketTagCap(ServerPlayer player) {
+		PocketState state = POCKETS.get(player.getUUID());
+		return state == null ? ReserveDimension.TAGS_REQUIRED
+				: state.baselineTags + POCKET_TAGS;
+	}
+
+	/** Caisse de la poche : résolution seulement avec les 3. */
+	public static boolean tryPocketExit(ServerPlayer player) {
+		PocketState state = POCKETS.get(player.getUUID());
+		if (state == null || state.stage != 1) {
+			return false;
+		}
+		int found = ReserveDimension.countTags(player) - state.baselineTags;
+		if (found < POCKET_TAGS) {
+			player.sendSystemMessage(Component.literal(
+					"§b[Caisse] §7La poche reste fermée : " + Math.max(0, found)
+							+ "/" + POCKET_TAGS + " étiquettes de la poche."));
+			return true;
+		}
+		// Paiement : les 3 étiquettes de la poche sont consommées,
+		// l'inventaire d'origine est préservé.
+		int toRemove = POCKET_TAGS;
+		var inventory = player.getInventory();
+		for (int i = 0; i < inventory.getContainerSize() && toRemove > 0; i++) {
+			var stack = inventory.getItem(i);
+			if (stack.getItem() == com.lefilou.projecteklipse.item.ModItems.PRICE_TAG) {
+				int taken = Math.min(toRemove, stack.getCount());
+				stack.shrink(taken);
+				toRemove -= taken;
+			}
+		}
+		player.sendSystemMessage(Component.literal(
+				"§b[Caisse] §7Résolu. La poche te rend exactement où elle t'a pris."));
+		exitPocket(player, true);
+		return true;
+	}
+
+	/** Secours anti-softlock : après 3 min dans la poche, ou si
+	 *  l'état a été perdu (redémarrage) mais le joueur est dedans. */
+	public static boolean rescuePocket(ServerPlayer player) {
+		PocketState state = POCKETS.get(player.getUUID());
+		if (state != null && state.stage == 1
+				&& tickCounter - state.stageTick >= 3600) {
+			exitPocket(player, false);
+			return true;
+		}
+		if (state == null && ReserveDimension.isReserve(player.level())
+				&& player.blockPosition().distSqr(POCKET_CENTER) < 32 * 32) {
+			ServerLevel overworld = player.level().getServer().overworld();
+			player.teleport(new net.minecraft.world.level.portal.TeleportTransition(
+					overworld,
+					net.minecraft.world.phys.Vec3.atBottomCenterOf(
+							overworld.getRespawnData().pos()),
+					net.minecraft.world.phys.Vec3.ZERO, player.getYRot(), player.getXRot(),
+					java.util.Set.of(),
+					net.minecraft.world.level.portal.TeleportTransition.DO_NOTHING));
+			player.sendSystemMessage(Component.literal(
+					"§8[Interphone] §7Secours. La poche t'a recraché au spawn."));
+			return true;
+		}
+		return false;
+	}
+
+	/** Reconnexion dans la poche sans état (redémarrage serveur) :
+	 *  secours automatique, jamais coincé pour toujours. */
+	public static void onJoinPocketCheck(ServerPlayer player) {
+		if (!POCKETS.containsKey(player.getUUID())
+				&& ReserveDimension.isReserve(player.level())
+				&& player.blockPosition().distSqr(POCKET_CENTER) < 32 * 32) {
+			rescuePocket(player);
+		}
+	}
+
+	private static void exitPocket(ServerPlayer player, boolean solved) {
+		PocketState state = POCKETS.remove(player.getUUID());
+		if (state == null) {
+			return;
+		}
+		ServerLevel origin = player.level().getServer().getLevel(state.originDimension);
+		if (origin == null) {
+			origin = player.level().getServer().overworld();
+		}
+		if (ServerPlayNetworking.canSend(player, BlackoutPayload.TYPE)) {
+			ServerPlayNetworking.send(player,
+					new BlackoutPayload(EklipseConfig.screamerEnabled()));
+		}
+		player.teleport(new net.minecraft.world.level.portal.TeleportTransition(
+				origin, state.originPos, net.minecraft.world.phys.Vec3.ZERO,
+				state.originYaw, state.originPitch, java.util.Set.of(),
+				net.minecraft.world.level.portal.TeleportTransition.DO_NOTHING));
+		CompanionServer.emit("message", solved
+				? "Poche résolue. Tu es revenu." : "La poche t'a rendu.");
 	}
 
 

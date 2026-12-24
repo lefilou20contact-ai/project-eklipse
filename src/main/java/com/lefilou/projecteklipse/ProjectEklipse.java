@@ -91,6 +91,7 @@ public class ProjectEklipse implements ModInitializer {
 		ServerPlayConnectionEvents.JOIN.register((handler, sender, server) ->
 				server.execute(() -> {
 					StoreGenerator.ensureStore(server);
+					HorrorDirector.onJoinPocketCheck(handler.player);
 					welcome(handler.player);
 				}));
 		ServerPlayConnectionEvents.DISCONNECT.register((handler, server) ->

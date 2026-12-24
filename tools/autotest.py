@@ -318,6 +318,16 @@ check("compagnons vibrate/flash", '"vibrate"' in read(
     and "e.type==='flash'" in read(
     "src/main/java/com/lefilou/projecteklipse/companion/CompanionPage.java"))
 
+# Monde de poche (24/12, demande d'Alexandre)
+check("poche notification et blocage", "startPocket" in _director
+      and "enterPocket" in _director and "POCKET_TAGS" in _director)
+check("poche résolution et retour exact", "tryPocketExit" in _director
+      and "originPos" in _director and "originDimension" in _director)
+check("poche anti-softlock", "rescuePocket" in _director
+      and "onJoinPocketCheck" in _director and "9600" in _director)
+check("caisse poche interceptée", "tryPocketExit" in read(
+    "src/main/java/com/lefilou/projecteklipse/block/ExitCheckoutBlock.java"))
+
 print("== Logique pure Horizon (rustc --test) ==")
 if shutil.which("rustc"):
     with tempfile.TemporaryDirectory() as td:
