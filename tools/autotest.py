@@ -328,6 +328,14 @@ check("poche anti-softlock", "rescuePocket" in _director
 check("caisse poche interceptée", "tryPocketExit" in read(
     "src/main/java/com/lefilou/projecteklipse/block/ExitCheckoutBlock.java"))
 
+# Fil rouge + glitch tous écrans (24/12)
+check("thème ton jeu ne t'appartient plus",
+      _director.count("Ton jeu ne t'appartient plus") >= 4)
+check("glitch tous écrans", "glitchAllScreens" in _director
+      and "GlitchPayload" in _director and "glitch_hud" in read(
+    "src/client/java/com/lefilou/projecteklipse/client/ProjectEklipseClient.java"))
+check("réglages test documentés", "Réglages de test temporaires" in read("README.md"))
+
 print("== Logique pure Horizon (rustc --test) ==")
 if shutil.which("rustc"):
     with tempfile.TemporaryDirectory() as td:

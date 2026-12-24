@@ -186,3 +186,22 @@ Actions les restaurent automatiquement avant de compiler
 une fois après le clone. Quand les binaires auront été poussés
 normalement sur GitHub (glisser-déposer ou `git push`), `assets-encoded/`
 et le script pourront être supprimés.
+
+
+## Réglages de test temporaires
+
+Certains réglages qui adoucissent le mod sont là **uniquement
+pour les phases de test d'Alexandre** et devront être revus
+avant la release vidéo/publique, pour que l'expérience finale
+soit celle prévue : ton jeu ne t'appartient plus.
+
+- Screamer automatique désactivable et **désactivé par défaut**
+  (`/eklipse screamer oui/non`) : en test seulement. Il commande
+  aussi l'intensité du glitch tous écrans, du flash téléphone et
+  du clignotement de la cinématique village (atténués si coupé).
+- Commandes de test admin `/eklipse evenement ...` et secours
+  `/eklipse secours` : à revoir avant release.
+
+À décider avant release, pas tranché ici : garder une option
+d'accessibilité pour les flashs/clignotements (photosensibilité)
+même dans la version finale.

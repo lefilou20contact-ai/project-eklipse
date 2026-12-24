@@ -159,6 +159,10 @@ class MainActivity : Activity() {
                                 }
                                 "message" -> vibrate(longArrayOf(0, 200))
                                 "vibrate" -> vibrate(longArrayOf(0, 120, 80, 120, 80, 300))
+                                "glitch" -> {
+                                    vibrate(longArrayOf(0, 90, 60, 90, 60, 240))
+                                    flash(layout)
+                                }
                                 "flash" -> {
                                     vibrate(longArrayOf(0, 200, 80, 200))
                                     flash(layout)

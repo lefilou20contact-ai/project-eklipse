@@ -87,7 +87,7 @@ final class CompanionPage {
 			  }
 			  if(e.type==='message'&&navigator.vibrate)navigator.vibrate(200);
 			  if(e.type==='vibrate'&&navigator.vibrate)navigator.vibrate([120,80,120,80,300]);
-			  if(e.type==='flash'){
+			  if(e.type==='flash'||e.type==='glitch'){
 			    if(navigator.vibrate)navigator.vibrate([200,80,200]);
 			    let n=0;
 			    const fl=setInterval(()=>{

@@ -3,6 +3,7 @@ package com.lefilou.projecteklipse.client;
 import com.lefilou.projecteklipse.ProjectEklipse;
 import com.lefilou.projecteklipse.entity.ModEntities;
 import com.lefilou.projecteklipse.network.BlackoutPayload;
+import com.lefilou.projecteklipse.network.GlitchPayload;
 import com.lefilou.projecteklipse.network.ScreamerPayload;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import com.lefilou.projecteklipse.world.ReserveDimension;
@@ -34,6 +35,8 @@ public class ProjectEklipseClient implements ClientModInitializer {
 	private static volatile long screamerUntil;
 	private static volatile long blackoutStart;
 	private static volatile boolean blackoutFlicker;
+	private static volatile long glitchStart;
+	private static volatile boolean glitchIntense;
 
 	@Override
 	public void onInitializeClient() {
@@ -105,6 +108,41 @@ public class ProjectEklipseClient implements ClientModInitializer {
 						graphics.fill(0, 0, w, h, 0x66FFF3C4);
 					} else if (phase < 240) {
 						graphics.fill(0, 0, w, h, 0xCC000000);
+					}
+				});
+
+		// Glitch tous écrans, côté principal : barres RGB et
+		// déchirures, 0,9 s, atténué si screamer désactivé.
+		ClientPlayNetworking.registerGlobalReceiver(GlitchPayload.TYPE,
+				(payload, context) -> {
+					glitchIntense = payload.intense()
+							&& com.lefilou.projecteklipse.horror.EklipseConfig
+									.screamerEnabled();
+					glitchStart = System.currentTimeMillis();
+				});
+		HudElementRegistry.addLast(ProjectEklipse.id("glitch_hud"),
+				(graphics, tickCounter) -> {
+					long elapsed = System.currentTimeMillis() - glitchStart;
+					if (glitchStart == 0 || elapsed < 0 || elapsed > 900) {
+						return;
+					}
+					int w = graphics.guiWidth();
+					int h = graphics.guiHeight();
+					int bars = glitchIntense ? 14 : 6;
+					long seed = elapsed / 70;
+					for (int i = 0; i < bars; i++) {
+						int y = (int) ((seed * 37 + i * 53) % Math.max(1, h));
+						int height = 2 + (int) ((seed + i * 7) % (glitchIntense ? 10 : 5));
+						int offset = (int) ((seed * 29 + i * 41) % 49) - 24;
+						int color = switch (i % 3) {
+							case 0 -> glitchIntense ? 0x88FF0044 : 0x44FF0044;
+							case 1 -> glitchIntense ? 0x8800FFCC : 0x4400FFCC;
+							default -> glitchIntense ? 0xAA000000 : 0x55000000;
+						};
+						graphics.fill(offset, y, w + offset, y + height, color);
+					}
+					if (glitchIntense && elapsed % 280 < 90) {
+						graphics.fill(0, 0, w, h, 0x33000000);
 					}
 				});
 

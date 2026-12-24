@@ -1,5 +1,20 @@
 # Changelog
 
+## v0.7.9 — Ton jeu ne t'appartient plus (24 décembre 2026)
+
+- **Fil rouge** : notifications, village transformé, chunk
+  corrompu, téléphone qui vibre seul et poche forcée disent la
+  même chose, ton jeu ne t'appartient plus. Consentement et
+  opt-in inchangés, aucun effet hors jeu.
+- **Glitch tous écrans** pendant les événements pingouin :
+  écran principal Fabric, écrans secondaires et téléphone via
+  le compagnon, 0,9 s, atténué si le screamer est désactivé,
+  complet si activé.
+- **Réglages de test** documentés dans le README : screamer
+  désactivé par défaut et commandes de test sont temporaires,
+  à revoir avant la release vidéo/publique.
+- Versions Fabric / Horizon / Android resynchronisées en 0.7.9.
+
 ## v0.7.8 — Monde de poche (24 décembre 2026)
 
 - **Fabric** : événement rare, notification creepy interphone et

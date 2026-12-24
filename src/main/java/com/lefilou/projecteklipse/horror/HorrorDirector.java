@@ -3,6 +3,7 @@ package com.lefilou.projecteklipse.horror;
 import com.lefilou.projecteklipse.companion.CompanionServer;
 import com.lefilou.projecteklipse.entity.ModEntities;
 import com.lefilou.projecteklipse.network.BlackoutPayload;
+import com.lefilou.projecteklipse.network.GlitchPayload;
 import com.lefilou.projecteklipse.network.ScreamerPayload;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 import com.lefilou.projecteklipse.sound.ModSounds;
@@ -38,7 +39,9 @@ public final class HorrorDirector {
 			"Ton téléphone a vibré tout seul. La Galerie aussi.",
 			"Un client vient de lire ta carte de fidélité.",
 			"Éclipse en approche. Garde ton téléphone près de toi.",
-			"Quelqu'un marche dans l'allée. Ce n'est pas toi."};
+			"Quelqu'un marche dans l'allée. Ce n'est pas toi.",
+			"Ton jeu ne t'appartient plus. Il nous appartient.",
+			"Tu peux fermer le jeu. La Galerie, elle, reste ouverte."};
 	// Cinématique village : état par joueur, un seul village à la fois.
 	private static final Map<UUID, VillageState> VILLAGES = new HashMap<>();
 	private static final Set<Long> VILLAGES_DONE = new HashSet<>();
@@ -186,6 +189,7 @@ public final class HorrorDirector {
 		if (screamer && ServerPlayNetworking.canSend(player, ScreamerPayload.TYPE)) {
 			ServerPlayNetworking.send(player, new ScreamerPayload());
 		}
+		glitchAllScreens(player, "APPEL CAISSE : " + player.getGameProfile().name());
 		HorrorFiles.onScreamer(player.getGameProfile().name());
 		CompanionServer.emit(screamer ? "screamer" : "message",
 				"APPEL CAISSE : " + player.getGameProfile().name());
@@ -280,6 +284,18 @@ public final class HorrorDirector {
 				CompanionServer.emit("message", "La Galerie ne ferme jamais.");
 			}
 		}
+	}
+
+	/** Glitch sur tous les écrans : principal côté client Fabric,
+	 *  secondaires et téléphone via le compagnon. Atténué si le
+	 *  screamer est désactivé, complet si activé. Consentement et
+	 *  opt-in inchangés : rien ne démarre en silence. */
+	public static void glitchAllScreens(ServerPlayer player, String message) {
+		boolean intense = EklipseConfig.screamerEnabled();
+		if (ServerPlayNetworking.canSend(player, GlitchPayload.TYPE)) {
+			ServerPlayNetworking.send(player, new GlitchPayload(intense));
+		}
+		CompanionServer.emit("glitch", message);
 	}
 
 	// ---------- Événements aléatoires sur le téléphone ----------
@@ -398,8 +414,7 @@ public final class HorrorDirector {
 						if (ServerPlayNetworking.canSend(player, BlackoutPayload.TYPE)) {
 							ServerPlayNetworking.send(player, new BlackoutPayload(flicker));
 						}
-						CompanionServer.emit(flicker ? "flash" : "vibrate",
-								"Il était au milieu du village.");
+						glitchAllScreens(player, "Il était au milieu du village.");
 						level.playSound(null, player.blockPosition(),
 								ModSounds.SCREAMER_STING, SoundSource.HOSTILE, 0.7f, 0.8f);
 					}
@@ -452,7 +467,8 @@ public final class HorrorDirector {
 		state.stage = 2;
 		state.stageTick = tickCounter;
 		player.sendSystemMessage(Component.literal(
-				"§8[Interphone] §7Tu es revenu. Regarde au milieu du village."));
+				"§8[Interphone] §7Tu es revenu. Regarde au milieu du village. Ton jeu ne t'appartient plus."));
+		glitchAllScreens(player, "Le village a changé. Ton jeu ne t'appartient plus.");
 		CompanionServer.emit("vibrate", "Regarde au milieu du village.");
 		// Villageois en panique, sans dégâts ni destruction.
 		var box = new net.minecraft.world.phys.AABB(state.center).inflate(32, 16, 32);
@@ -605,9 +621,8 @@ public final class HorrorDirector {
 		}
 		corruption = event;
 		player.sendSystemMessage(Component.literal(
-				"§8[Interphone] §7Un chunk proche vient de se corrompre. La Galerie déborde."));
-		CompanionServer.emit(EklipseConfig.screamerEnabled() ? "flash" : "vibrate",
-				"Un chunk proche vient de se corrompre.");
+				"§8[Interphone] §7Un chunk proche vient de se corrompre. La Galerie déborde. Ton jeu ne t'appartient plus."));
+		glitchAllScreens(player, "Un chunk vient de se corrompre.");
 		level.playSound(null, center, ModSounds.FLUORESCENT_BUZZ,
 				SoundSource.HOSTILE, 1.0f, 0.6f);
 		return true;
@@ -716,9 +731,9 @@ public final class HorrorDirector {
 		POCKETS.put(player.getUUID(), state);
 		player.sendSystemMessage(Component.literal(
 				"§8[Notification] §7La Galerie t'a choisi, " + player.getGameProfile().name()
-						+ ". Ne bouge pas. Elle arrive."));
-		CompanionServer.emit(EklipseConfig.screamerEnabled() ? "flash" : "vibrate",
-				"NOTIFICATION — La Galerie t'a choisi. Ne bouge pas.");
+						+ ". Ton jeu ne t'appartient plus. Ne bouge pas. Elle arrive."));
+		glitchAllScreens(player,
+				"NOTIFICATION — Ton jeu ne t'appartient plus. Ne bouge pas.");
 		player.level().playSound(null, player.blockPosition(),
 				ModSounds.INTERCOM_CHIME, SoundSource.HOSTILE, 1.0f, 0.5f);
 		nextPocketAt = tickCounter + 14400
