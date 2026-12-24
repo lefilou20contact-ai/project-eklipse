@@ -12,6 +12,7 @@ import com.lefilou.projecteklipse.companion.CompanionServer;
 import com.lefilou.projecteklipse.world.EclipseCycle;
 import com.lefilou.projecteklipse.world.ReserveBuilder;
 import com.lefilou.projecteklipse.horror.EklipseConfig;
+import com.lefilou.projecteklipse.network.BlackoutPayload;
 import com.lefilou.projecteklipse.network.ScreamerPayload;
 import net.fabricmc.fabric.api.creativetab.v1.CreativeModeTabEvents;
 import net.fabricmc.fabric.api.creativetab.v1.FabricCreativeModeTab;
@@ -57,6 +58,8 @@ public class ProjectEklipse implements ModInitializer {
 		ModItems.register();
 		PayloadTypeRegistry.clientboundPlay().register(
 				ScreamerPayload.TYPE, ScreamerPayload.CODEC);
+		PayloadTypeRegistry.clientboundPlay().register(
+				BlackoutPayload.TYPE, BlackoutPayload.CODEC);
 		// Onglet créatif propre au mod : avant, blocs et objets
 		// n'existaient dans aucun onglet (interface incomplète).
 		var galerieTab = ResourceKey.create(Registries.CREATIVE_MODE_TAB,

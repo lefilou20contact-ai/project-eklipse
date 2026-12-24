@@ -2,6 +2,7 @@ package com.lefilou.projecteklipse.client;
 
 import com.lefilou.projecteklipse.ProjectEklipse;
 import com.lefilou.projecteklipse.entity.ModEntities;
+import com.lefilou.projecteklipse.network.BlackoutPayload;
 import com.lefilou.projecteklipse.network.ScreamerPayload;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
 import com.lefilou.projecteklipse.world.ReserveDimension;
@@ -31,6 +32,8 @@ public class ProjectEklipseClient implements ClientModInitializer {
 	private static final net.minecraft.resources.Identifier SCREAMER =
 			ProjectEklipse.id("textures/gui/screamer.png");
 	private static volatile long screamerUntil;
+	private static volatile long blackoutStart;
+	private static volatile boolean blackoutFlicker;
 
 	@Override
 	public void onInitializeClient() {
@@ -64,6 +67,45 @@ public class ProjectEklipseClient implements ClientModInitializer {
 					graphics.fill(0, 0, w, h, 0xFF000000);
 					graphics.blit(SCREAMER, (w - size) / 2 + jitter,
 							(h - size) / 2, size, size, 0.0f, 0.0f, 1.0f, 1.0f);
+				});
+
+		// Écran noir de cinématique village : clignote avec effet
+		// de lumière si le screamer est activé des deux côtés,
+		// sinon simple fondu noir atténué. Arrêt net, joueur libre.
+		ClientPlayNetworking.registerGlobalReceiver(BlackoutPayload.TYPE,
+				(payload, context) -> {
+					blackoutFlicker = payload.flicker()
+							&& com.lefilou.projecteklipse.horror.EklipseConfig
+									.screamerEnabled();
+					blackoutStart = System.currentTimeMillis();
+				});
+		HudElementRegistry.addLast(ProjectEklipse.id("blackout_hud"),
+				(graphics, tickCounter) -> {
+					long elapsed = System.currentTimeMillis() - blackoutStart;
+					if (blackoutStart == 0 || elapsed < 0 || elapsed > 1400) {
+						return;
+					}
+					int w = graphics.guiWidth();
+					int h = graphics.guiHeight();
+					if (!blackoutFlicker) {
+						int alpha = elapsed < 350
+								? (int) (elapsed * 255 / 350)
+								: elapsed > 1050
+										? (int) ((1400 - elapsed) * 255 / 350)
+										: 255;
+						graphics.fill(0, 0, w, h, (alpha << 24));
+						return;
+					}
+					// Lumière qui vacille : noir, trou de lumière,
+					// flash pâle, noir plus long, puis arrêt net.
+					long phase = elapsed % 280;
+					if (phase < 150) {
+						graphics.fill(0, 0, w, h, 0xFF000000);
+					} else if (phase < 200) {
+						graphics.fill(0, 0, w, h, 0x66FFF3C4);
+					} else if (phase < 240) {
+						graphics.fill(0, 0, w, h, 0xCC000000);
+					}
 				});
 
 		HudElementRegistry.addLast(ProjectEklipse.id("reserve_hud"), (graphics, tickCounter) -> {

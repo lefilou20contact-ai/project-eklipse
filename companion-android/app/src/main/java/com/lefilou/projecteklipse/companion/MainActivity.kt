@@ -158,6 +158,11 @@ class MainActivity : Activity() {
                                     flash(layout)
                                 }
                                 "message" -> vibrate(longArrayOf(0, 200))
+                                "vibrate" -> vibrate(longArrayOf(0, 120, 80, 120, 80, 300))
+                                "flash" -> {
+                                    vibrate(longArrayOf(0, 200, 80, 200))
+                                    flash(layout)
+                                }
                                 "phase" -> vibrate(longArrayOf(0, 80, 60, 80))
                             }
                         }

@@ -34,6 +34,8 @@ Réponse `/events` :
 |---|---|---|
 | `screamer` | Un pingouin-client hurle son appel caisse, ou `/eklipse test` | Plein écran noir + flash glitch, vibration longue, son |
 | `message` | Entrée/sortie de la Réserve, étiquette arrachée, annonces | Affichage discret, vibration courte |
+| `vibrate` | Événement téléphone aléatoire, ordre de revenir au village, corruption sans screamer | Vibration marquée, affichage du message |
+| `flash` | Événement téléphone ou cinématique, seulement screamer activé | Flash léger bref + vibration |
 | `phase` | Changement de phase d'éclipse | Affichage bleu froid, double vibration courte |
 
 ## Clients fournis

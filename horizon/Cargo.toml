@@ -1,6 +1,6 @@
 [package]
 name = "project-eklipse-horizon"
-version = "0.7.6"
+version = "0.7.7"
 edition = "2024"
 license = "CC0-1.0"
 description = "PROJECT: EKLIPSE — La Galerie de l'Éclipse (portage Horizon, WebAssembly)"

@@ -296,6 +296,28 @@ check("recommandation sur consentement et compagnons",
       "drawRecommended" in _consent_screen and "drawRecommended" in _comp_screen
       and "recommend.line1" in _consent_screen and "recommend.line1" in _comp_screen)
 
+# Téléphone vivant, village, corruption (24/12, demandes d'Alexandre)
+_director = read("src/main/java/com/lefilou/projecteklipse/horror/HorrorDirector.java")
+check("événements téléphone bornés", "tickPhoneEvents" in _director
+      and "connectedDevices() == 0" in _director and "nextPhoneAt" in _director)
+check("flash téléphone seulement si screamer", 'emit("flash"' in _director
+      and "screamerEnabled" in _director)
+check("cinématique village complète", "villageCenterNear" in _director
+      and "startVillageChaos" in _director and "BlackoutPayload" in _director
+      and "24000" in _director)
+check("écran noir clignotant client", "blackout_hud" in read(
+    "src/client/java/com/lefilou/projecteklipse/client/ProjectEklipseClient.java")
+    and "blackoutFlicker" in read(
+    "src/client/java/com/lefilou/projecteklipse/client/ProjectEklipseClient.java"))
+check("corruption chunk restaurée", "restoreCorruption" in _director
+      and "SavedBlock" in _director and "corruptible" in _director)
+check("commandes événement admin", "evenement" in read(
+    "src/main/java/com/lefilou/projecteklipse/command/EklipseCommands.java"))
+check("compagnons vibrate/flash", '"vibrate"' in read(
+    "companion-android/app/src/main/java/com/lefilou/projecteklipse/companion/MainActivity.kt")
+    and "e.type==='flash'" in read(
+    "src/main/java/com/lefilou/projecteklipse/companion/CompanionPage.java"))
+
 print("== Logique pure Horizon (rustc --test) ==")
 if shutil.which("rustc"):
     with tempfile.TemporaryDirectory() as td:

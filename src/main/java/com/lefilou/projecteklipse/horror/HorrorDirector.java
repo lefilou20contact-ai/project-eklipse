@@ -2,14 +2,19 @@ package com.lefilou.projecteklipse.horror;
 
 import com.lefilou.projecteklipse.companion.CompanionServer;
 import com.lefilou.projecteklipse.entity.ModEntities;
+import com.lefilou.projecteklipse.network.BlackoutPayload;
 import com.lefilou.projecteklipse.network.ScreamerPayload;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
 import com.lefilou.projecteklipse.sound.ModSounds;
 import com.lefilou.projecteklipse.world.EclipseCycle;
 import com.lefilou.projecteklipse.world.ReserveBuilder;
 import com.lefilou.projecteklipse.world.ReserveDimension;
+import java.util.ArrayList;
 import java.util.HashMap;
+import java.util.HashSet;
+import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 import net.minecraft.core.BlockPos;
 import net.minecraft.network.chat.Component;
@@ -26,6 +31,42 @@ import net.minecraft.sounds.SoundSource;
  */
 public final class HorrorDirector {
 	private static final Map<UUID, Long> ENTERED_AT = new HashMap<>();
+	// Événements téléphone aléatoires : cooldown long, jamais en rafale.
+	private static int nextPhoneAt = 3600;
+	private static final String[] PHONE_MESSAGES = {
+			"Il est derrière toi. Ne te retourne pas tout de suite.",
+			"Ton téléphone a vibré tout seul. La Galerie aussi.",
+			"Un client vient de lire ta carte de fidélité.",
+			"Éclipse en approche. Garde ton téléphone près de toi.",
+			"Quelqu'un marche dans l'allée. Ce n'est pas toi."};
+	// Cinématique village : état par joueur, un seul village à la fois.
+	private static final Map<UUID, VillageState> VILLAGES = new HashMap<>();
+	private static final Set<Long> VILLAGES_DONE = new HashSet<>();
+	private static int villageCooldownUntil;
+	// Corruption de chunk : une seule à la fois, blocs sauvegardés
+	// puis restaurés, jamais de destruction irréversible.
+	private static int nextCorruptionAt = 6000;
+	private static Corruption corruption;
+
+	private static final class VillageState {
+		BlockPos center;
+		int stage; // 0 visité, 1 parti (revenir), 2 cinématique, 3 noir
+		int stageTick;
+		com.lefilou.projecteklipse.entity.ClientPenguin penguin;
+	}
+
+	private record SavedBlock(BlockPos pos,
+			net.minecraft.world.level.block.state.BlockState original,
+			net.minecraft.world.level.block.state.BlockState replacement) {
+	}
+
+	private static final class Corruption {
+		ServerLevel level;
+		UUID owner;
+		BlockPos center;
+		int restoreTick;
+		List<SavedBlock> saved = new ArrayList<>();
+	}
 	private static int tickCounter;
 	private static int penguinsSpawned;
 	private static final String[] WHISPERS = {
@@ -47,13 +88,31 @@ public final class HorrorDirector {
 
 	/** Nouveau serveur : aucun état de l'ancien monde ne survit. */
 	public static void reset() {
+		restoreCorruption();
+		for (VillageState state : VILLAGES.values()) {
+			if (state.penguin != null && !state.penguin.isRemoved()) {
+				state.penguin.discard();
+			}
+		}
+		VILLAGES.clear();
+		VILLAGES_DONE.clear();
 		ENTERED_AT.clear();
 		tickCounter = 0;
 		penguinsSpawned = 0;
+		nextPhoneAt = 3600;
+		nextCorruptionAt = 6000;
+		villageCooldownUntil = 0;
 	}
 
 	public static void onDisconnect(java.util.UUID playerId) {
 		ENTERED_AT.remove(playerId);
+		VillageState state = VILLAGES.remove(playerId);
+		if (state != null && state.penguin != null && !state.penguin.isRemoved()) {
+			state.penguin.discard();
+		}
+		if (corruption != null && playerId.equals(corruption.owner)) {
+			restoreCorruption();
+		}
 	}
 
 	/** Un client du régisseur est mort : la place se libère, sinon
@@ -119,6 +178,9 @@ public final class HorrorDirector {
 	public static void tick(MinecraftServer server) {
 		tickCounter++;
 		EclipseCycle.tick(server);
+		tickPhoneEvents(server);
+		tickVillage(server);
+		tickCorruption(server);
 		ServerLevel reserve = server.getLevel(ReserveDimension.RESERVE);
 		if (reserve == null) {
 			return;
@@ -200,6 +262,371 @@ public final class HorrorDirector {
 			}
 		}
 	}
+
+	// ---------- Événements aléatoires sur le téléphone ----------
+
+	/** Vibrations, messages interphone et flashs légers sur le
+	 *  téléphone compagnon, de façon aléatoire mais bornée :
+	 *  toutes les 90 à 240 s (60 à 150 s en Réserve / éclipse
+	 *  totale), uniquement compagnon connecté et consentement
+	 *  accordé. Flash seulement si le screamer est activé. */
+	private static void tickPhoneEvents(MinecraftServer server) {
+		if (tickCounter < nextPhoneAt) {
+			return;
+		}
+		if (!CompanionServer.isRunning() || !EklipseConfig.hasConsent()
+				|| CompanionServer.connectedDevices() == 0
+				|| server.getPlayerList().getPlayers().isEmpty()) {
+			nextPhoneAt = tickCounter + 600;
+			return;
+		}
+		emitPhoneEvent(server);
+		boolean intense = EclipseCycle.isTotale() || server.getPlayerList()
+				.getPlayers().stream()
+				.anyMatch(pl -> ReserveDimension.isReserve(pl.level()));
+		nextPhoneAt = tickCounter + (intense
+				? 1200 + server.overworld().getRandom().nextInt(1800)
+				: 1800 + server.overworld().getRandom().nextInt(3000));
+	}
+
+	/** Un événement téléphone, forcé par /eklipse evenement telephone. */
+	public static boolean forcePhoneEvent(MinecraftServer server) {
+		if (!CompanionServer.isRunning() || !EklipseConfig.hasConsent()) {
+			return false;
+		}
+		emitPhoneEvent(server);
+		return true;
+	}
+
+	private static void emitPhoneEvent(MinecraftServer server) {
+		var random = server.overworld().getRandom();
+		String message = PHONE_MESSAGES[random.nextInt(PHONE_MESSAGES.length)];
+		int roll = random.nextInt(10);
+		if (roll < 5) {
+			CompanionServer.emit("vibrate", message);
+		} else if (roll < 8 || !EklipseConfig.screamerEnabled()) {
+			CompanionServer.emit("message", message);
+		} else {
+			// Flash léger : seulement screamer activé, jamais agressif.
+			CompanionServer.emit("flash", message);
+		}
+	}
+
+	// ---------- Cinématique village ----------
+
+	/** Détection légère : villageois proches comptés toutes les
+	 *  5 s, aucun scan de blocs. Visite, départ d'environ 1 à
+	 *  2 chunks, ordre de revenir, retour en chaos cosmétique,
+	 *  pingouin au milieu, écran noir clignotant, disparition.
+	 *  Cooldown global 20 min, un même village une seule fois
+	 *  par session. Aucun bloc détruit. */
+	private static void tickVillage(MinecraftServer server) {
+		if (tickCounter % 100 != 0 && VILLAGES.values().stream()
+				.noneMatch(st -> st.stage >= 2)) {
+			return;
+		}
+		for (ServerPlayer player : server.getPlayerList().getPlayers()) {
+			if (ReserveDimension.isReserve(player.level())
+					|| !(player.level() instanceof ServerLevel level)) {
+				continue;
+			}
+			VillageState state = VILLAGES.get(player.getUUID());
+			if (state == null) {
+				if (tickCounter % 100 != 0 || tickCounter < villageCooldownUntil) {
+					continue;
+				}
+				BlockPos center = villageCenterNear(level, player);
+				if (center == null || VILLAGES_DONE.contains(villageKey(center))) {
+					continue;
+				}
+				state = new VillageState();
+				state.center = center;
+				state.stage = 0;
+				state.stageTick = tickCounter;
+				VILLAGES.put(player.getUUID(), state);
+				continue;
+			}
+			double dist = Math.sqrt(player.blockPosition().distSqr(state.center));
+			switch (state.stage) {
+				case 0 -> {
+					if (dist > 56) {
+						state.stage = 1;
+						state.stageTick = tickCounter;
+						player.sendSystemMessage(Component.literal(
+								"§8[Interphone] §7Reviens au village. Tout de suite. Ils t'attendent."));
+						CompanionServer.emit("vibrate",
+								"Reviens au village. Tout de suite.");
+						level.playSound(null, player.blockPosition(),
+								ModSounds.INTERCOM_CHIME, SoundSource.HOSTILE, 0.8f, 0.7f);
+					}
+				}
+				case 1 -> {
+					if (dist < 28) {
+						startVillageChaos(player, level, state);
+					} else if (tickCounter - state.stageTick > 12000) {
+						VILLAGES.remove(player.getUUID());
+					}
+				}
+				case 2 -> {
+					chaosParticles(level, state.center);
+					if (state.penguin != null && !state.penguin.isRemoved()) {
+						state.penguin.lookAt(player, 30.0f, 30.0f);
+					}
+					if (dist < 14 || tickCounter - state.stageTick > 200) {
+						state.stage = 3;
+						state.stageTick = tickCounter;
+						boolean flicker = EklipseConfig.screamerEnabled();
+						if (ServerPlayNetworking.canSend(player, BlackoutPayload.TYPE)) {
+							ServerPlayNetworking.send(player, new BlackoutPayload(flicker));
+						}
+						CompanionServer.emit(flicker ? "flash" : "vibrate",
+								"Il était au milieu du village.");
+						level.playSound(null, player.blockPosition(),
+								ModSounds.SCREAMER_STING, SoundSource.HOSTILE, 0.7f, 0.8f);
+					}
+				}
+				case 3 -> {
+					// Le pingouin disparaît pendant le noir clignotant.
+					if (tickCounter - state.stageTick >= 15) {
+						if (state.penguin != null && !state.penguin.isRemoved()) {
+							state.penguin.discard();
+						}
+						VILLAGES_DONE.add(villageKey(state.center));
+						VILLAGES.remove(player.getUUID());
+						villageCooldownUntil = tickCounter + 24000;
+						player.sendSystemMessage(Component.literal(
+								"§8[Interphone] §7Le village va très bien. Il n'y avait personne au milieu."));
+					}
+				}
+				default -> VILLAGES.remove(player.getUUID());
+			}
+		}
+	}
+
+	private static long villageKey(BlockPos center) {
+		return ((long) (center.getX() >> 6) << 32) | (center.getZ() >> 6 & 0xffffffffL);
+	}
+
+	/** Centre approximatif d'un village proche : au moins 3
+	 *  villageois dans 48 blocs, centroïde de leurs positions. */
+	private static BlockPos villageCenterNear(ServerLevel level, ServerPlayer player) {
+		var box = new net.minecraft.world.phys.AABB(player.blockPosition())
+				.inflate(48, 24, 48);
+		var villagers = level.getEntities(
+				net.minecraft.world.entity.EntityType.VILLAGER, box, e -> !e.isRemoved());
+		if (villagers.size() < 3) {
+			return null;
+		}
+		double x = 0, y = 0, z = 0;
+		for (var villager : villagers) {
+			x += villager.getX();
+			y += villager.getY();
+			z += villager.getZ();
+		}
+		BlockPos center = BlockPos.containing(
+				x / villagers.size(), y / villagers.size(), z / villagers.size());
+		return player.blockPosition().distSqr(center) < 28 * 28 ? center : null;
+	}
+
+	private static void startVillageChaos(ServerPlayer player, ServerLevel level,
+			VillageState state) {
+		state.stage = 2;
+		state.stageTick = tickCounter;
+		player.sendSystemMessage(Component.literal(
+				"§8[Interphone] §7Tu es revenu. Regarde au milieu du village."));
+		CompanionServer.emit("vibrate", "Regarde au milieu du village.");
+		// Villageois en panique, sans dégâts ni destruction.
+		var box = new net.minecraft.world.phys.AABB(state.center).inflate(32, 16, 32);
+		for (var villager : level.getEntities(
+				net.minecraft.world.entity.EntityType.VILLAGER, box, e -> !e.isRemoved())) {
+			villager.setDeltaMovement(
+					(level.getRandom().nextDouble() - 0.5) * 0.6, 0.35,
+					(level.getRandom().nextDouble() - 0.5) * 0.6);
+		}
+		int groundY = level.getHeight(
+				net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING_NO_LEAVES,
+				state.center.getX(), state.center.getZ());
+		var penguin = ModEntities.CLIENT_PENGUIN.create(level,
+				net.minecraft.world.entity.EntitySpawnReason.EVENT);
+		if (penguin != null) {
+			penguin.setPos(state.center.getX() + 0.5, groundY, state.center.getZ() + 0.5);
+			penguin.setStatue(true);
+			penguin.setInvulnerable(true);
+			if (level.addFreshEntity(penguin)) {
+				state.penguin = penguin;
+			}
+		}
+		chaosParticles(level, state.center);
+		level.playSound(null, state.center, ModSounds.PENGUIN_MURMUR,
+				SoundSource.HOSTILE, 1.2f, 0.6f);
+	}
+
+	/** Chaos cosmétique : fumée, braises, étincelles. Aucun feu,
+	 *  aucun bloc touché, tout se dissipe tout seul. */
+	private static void chaosParticles(ServerLevel level, BlockPos center) {
+		if (tickCounter % 10 != 0) {
+			return;
+		}
+		level.sendParticles(net.minecraft.core.particles.ParticleTypes.LARGE_SMOKE,
+				center.getX() + 0.5, center.getY() + 2, center.getZ() + 0.5,
+				24, 10, 3, 10, 0.02);
+		level.sendParticles(net.minecraft.core.particles.ParticleTypes.FLAME,
+				center.getX() + 0.5, center.getY() + 1, center.getZ() + 0.5,
+				16, 8, 2, 8, 0.01);
+		level.sendParticles(net.minecraft.core.particles.ParticleTypes.ELECTRIC_SPARK,
+				center.getX() + 0.5, center.getY() + 3, center.getZ() + 0.5,
+				20, 9, 3, 9, 0.05);
+	}
+
+	/** Cinématique village forcée pour tester, devant le joueur. */
+	public static boolean forceVillage(ServerPlayer player) {
+		if (!(player.level() instanceof ServerLevel level)
+				|| ReserveDimension.isReserve(level)) {
+			return false;
+		}
+		VillageState old = VILLAGES.remove(player.getUUID());
+		if (old != null && old.penguin != null && !old.penguin.isRemoved()) {
+			old.penguin.discard();
+		}
+		var look = player.getLookAngle();
+		VillageState state = new VillageState();
+		state.center = BlockPos.containing(
+				player.getX() + look.x * 14, player.getY(), player.getZ() + look.z * 14);
+		VILLAGES.put(player.getUUID(), state);
+		startVillageChaos(player, level, state);
+		return true;
+	}
+
+	// ---------- Corruption de chunk ----------
+
+	/** Rare : premier passage après ~5 min, puis cooldown
+	 *  15 à 30 min. Un chunk à 2-3 chunks du joueur, jamais le
+	 *  sien, jamais près du magasin ni dans la Réserve. Au plus
+	 *  48 blocs de surface remplacés par des blocs de la Galerie,
+	 *  sauvegardés puis restaurés après 20 s, à la déconnexion
+	 *  du joueur concerné ou à l'arrêt du serveur. */
+	private static void tickCorruption(MinecraftServer server) {
+		if (corruption != null) {
+			if (tickCounter >= corruption.restoreTick) {
+				restoreCorruption();
+				nextCorruptionAt = tickCounter + 18000
+						+ server.overworld().getRandom().nextInt(18000);
+			} else if (tickCounter % 20 == 0) {
+				corruption.level.sendParticles(
+						net.minecraft.core.particles.ParticleTypes.ELECTRIC_SPARK,
+						corruption.center.getX() + 0.5, corruption.center.getY() + 2,
+						corruption.center.getZ() + 0.5, 30, 7, 3, 7, 0.08);
+			}
+			return;
+		}
+		if (tickCounter < nextCorruptionAt) {
+			return;
+		}
+		for (ServerPlayer player : server.getPlayerList().getPlayers()) {
+			if (player.level() instanceof ServerLevel level
+					&& !ReserveDimension.isReserve(level)
+					&& startCorruption(player, level)) {
+				return;
+			}
+		}
+		nextCorruptionAt = tickCounter + 2400;
+	}
+
+	/** Corruption forcée pour tester, hors cooldown. */
+	public static boolean forceCorruption(ServerPlayer player) {
+		return player.level() instanceof ServerLevel level
+				&& !ReserveDimension.isReserve(level)
+				&& corruption == null && startCorruption(player, level);
+	}
+
+	private static boolean startCorruption(ServerPlayer player, ServerLevel level) {
+		var random = level.getRandom();
+		int chunkX = (player.blockPosition().getX() >> 4)
+				+ (random.nextBoolean() ? 1 : -1) * (2 + random.nextInt(2));
+		int chunkZ = (player.blockPosition().getZ() >> 4)
+				+ (random.nextBoolean() ? 1 : -1) * (2 + random.nextInt(2));
+		BlockPos center = new BlockPos(chunkX * 16 + 8, player.blockPosition().getY(),
+				chunkZ * 16 + 8);
+		var origin = com.lefilou.projecteklipse.world.StoreGenerator.storeOrigin();
+		if (origin != null && center.distSqr(origin) < 80 * 80) {
+			return false;
+		}
+		Corruption event = new Corruption();
+		event.level = level;
+		event.owner = player.getUUID();
+		event.center = center;
+		event.restoreTick = tickCounter + 400;
+		int maxBlocks = EklipseConfig.screamerEnabled() ? 48 : 24;
+		var replacements = new net.minecraft.world.level.block.state.BlockState[] {
+				com.lefilou.projecteklipse.block.ModBlocks.GALLERY_WALL.defaultBlockState(),
+				com.lefilou.projecteklipse.block.ModBlocks.COLD_FLOOR.defaultBlockState(),
+				com.lefilou.projecteklipse.block.ModBlocks.ECLIPSE_LAMP.defaultBlockState()};
+		for (int dx = 0; dx < 16 && event.saved.size() < maxBlocks; dx += 2) {
+			for (int dz = 0; dz < 16 && event.saved.size() < maxBlocks; dz += 2) {
+				if (random.nextInt(3) == 0) {
+					continue;
+				}
+				int x = chunkX * 16 + dx;
+				int z = chunkZ * 16 + dz;
+				int y = level.getHeight(
+						net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING_NO_LEAVES,
+						x, z) - 1;
+				BlockPos pos = new BlockPos(x, y, z);
+				var state = level.getBlockState(pos);
+				if (!corruptible(state)) {
+					continue;
+				}
+				var replacement = replacements[random.nextInt(replacements.length)];
+				event.saved.add(new SavedBlock(pos, state, replacement));
+				level.setBlock(pos, replacement, 3);
+			}
+		}
+		if (event.saved.isEmpty()) {
+			return false;
+		}
+		corruption = event;
+		player.sendSystemMessage(Component.literal(
+				"§8[Interphone] §7Un chunk proche vient de se corrompre. La Galerie déborde."));
+		CompanionServer.emit(EklipseConfig.screamerEnabled() ? "flash" : "vibrate",
+				"Un chunk proche vient de se corrompre.");
+		level.playSound(null, center, ModSounds.FLUORESCENT_BUZZ,
+				SoundSource.HOSTILE, 1.0f, 0.6f);
+		return true;
+	}
+
+	/** Jamais de bloc-entité, fluide, bedrock, portail ou bloc du mod. */
+	private static boolean corruptible(
+			net.minecraft.world.level.block.state.BlockState state) {
+		if (state.isAir() || state.hasBlockEntity()
+				|| !state.getFluidState().isEmpty()) {
+			return false;
+		}
+		var block = state.getBlock();
+		if (block == net.minecraft.world.level.block.Blocks.BEDROCK
+				|| block == net.minecraft.world.level.block.Blocks.BARRIER
+				|| block == net.minecraft.world.level.block.Blocks.NETHER_PORTAL
+				|| block == net.minecraft.world.level.block.Blocks.END_PORTAL) {
+			return false;
+		}
+		return !net.minecraft.core.registries.BuiltInRegistries.BLOCK
+				.getKey(block).getNamespace()
+				.equals(com.lefilou.projecteklipse.ProjectEklipse.MOD_ID);
+	}
+
+	/** Restauration exacte, seulement si le bloc est encore le
+	 *  nôtre : un changement du joueur pendant l'événement gagne. */
+	private static void restoreCorruption() {
+		if (corruption == null) {
+			return;
+		}
+		for (SavedBlock saved : corruption.saved) {
+			if (corruption.level.getBlockState(saved.pos()).equals(saved.replacement())) {
+				corruption.level.setBlock(saved.pos(), saved.original(), 3);
+			}
+		}
+		corruption = null;
+	}
+
 
 	private static void spawnClientNear(ServerLevel level, ServerPlayer player) {
 		double angle = level.getRandom().nextDouble() * Math.PI * 2;

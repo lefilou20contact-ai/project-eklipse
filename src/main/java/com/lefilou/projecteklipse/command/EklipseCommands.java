@@ -134,6 +134,42 @@ public final class EklipseCommands {
 								"§7Événement de test envoyé à tous tes écrans appairés."), false);
 						return Command.SINGLE_SUCCESS;
 					}))
+					.then(Commands.literal("evenement").requires(EklipseCommands::canAdmin)
+							.then(Commands.literal("telephone").executes(ctx -> {
+								if (!com.lefilou.projecteklipse.horror.HorrorDirector
+										.forcePhoneEvent(ctx.getSource().getServer())) {
+									ctx.getSource().sendFailure(Component.literal(
+											"\u00a7cCompagnons \u00e9teints ou consentement absent."));
+									return 0;
+								}
+								ctx.getSource().sendSuccess(() -> Component.literal(
+										"\u00a77\u00c9v\u00e9nement t\u00e9l\u00e9phone envoy\u00e9."), false);
+								return Command.SINGLE_SUCCESS;
+							}))
+							.then(Commands.literal("village").executes(ctx -> {
+								ServerPlayer player = ctx.getSource().getPlayerOrException();
+								if (!com.lefilou.projecteklipse.horror.HorrorDirector
+										.forceVillage(player)) {
+									ctx.getSource().sendFailure(Component.literal(
+											"\u00a77Pas ici. La cin\u00e9matique village se joue dehors."));
+									return 0;
+								}
+								ctx.getSource().sendSuccess(() -> Component.literal(
+										"\u00a77Cin\u00e9matique village lanc\u00e9e devant toi."), false);
+								return Command.SINGLE_SUCCESS;
+							}))
+							.then(Commands.literal("corruption").executes(ctx -> {
+								ServerPlayer player = ctx.getSource().getPlayerOrException();
+								if (!com.lefilou.projecteklipse.horror.HorrorDirector
+										.forceCorruption(player)) {
+									ctx.getSource().sendFailure(Component.literal(
+											"\u00a77Corruption impossible ici ou d\u00e9j\u00e0 en cours."));
+									return 0;
+								}
+								ctx.getSource().sendSuccess(() -> Component.literal(
+										"\u00a77Un chunk proche se corrompt, restauration dans 20 s."), false);
+								return Command.SINGLE_SUCCESS;
+							})))
 					.then(Commands.literal("carte").executes(ctx -> {
 						ServerPlayer player = ctx.getSource().getPlayerOrException();
 						ModItems.giveOrDrop(player, new ItemStack(ModItems.LOYALTY_CARD));
@@ -151,7 +187,7 @@ public final class EklipseCommands {
 					}))
 					.then(Commands.literal("aide").executes(ctx -> {
 						ctx.getSource().sendSuccess(() -> Component.literal(
-								"§bPROJECT: EKLIPSE §7— /eklipse phase|magasin|carte|galerie|reserve|clients|consentement|compagnons|screamer|test. "
+								"§bPROJECT: EKLIPSE §7— /eklipse phase|magasin|carte|galerie|reserve|clients|consentement|compagnons|screamer|test|evenement. "
 										+ "Clic droit : clochette, comptoir, étagères, articles, plafonniers, porte, caisse. "
 										+ "Accroupi + clic droit : lire, demander, sonner deux fois (à vos risques)."), false);
 						return Command.SINGLE_SUCCESS;

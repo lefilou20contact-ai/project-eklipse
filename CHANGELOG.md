@@ -1,5 +1,33 @@
 # Changelog
 
+## v0.7.7 — Téléphone vivant, village, corruption (24 décembre 2026)
+
+- **Fabric, téléphone** : événements aléatoires bornés sur le
+  compagnon connecté, vibrations, messages interphone et flashs
+  légers toutes les 90 à 240 s (60 à 150 s en Réserve ou éclipse
+  totale), consentement requis, flash seulement si le screamer
+  est activé. Android vibre pour de vrai, page iOS vibre et
+  flashe quand le navigateur l'autorise.
+- **Fabric, village** : visite d'un village, départ d'environ
+  1 à 2 chunks, ordre de revenir par interphone et téléphone,
+  retour en chaos cosmétique (fumée, braises, villageois en
+  panique, aucun bloc détruit), pingouin immobile au milieu,
+  écran noir qui clignote avec effet de lumière puis s'arrête
+  net, pingouin disparu. Screamer désactivé : fondu noir simple
+  sans clignotement. Cooldown 20 min, un même village une fois
+  par session.
+- **Fabric, corruption de chunk** : rare, premier passage après
+  environ 5 min puis cooldown 15 à 30 min. Un chunk à 2-3 chunks
+  du joueur, jamais le sien ni près du magasin ni dans la
+  Réserve, au plus 48 blocs de surface remplacés par des blocs
+  de la Galerie, sauvegardés et restaurés après 20 s, à la
+  déconnexion ou à l'arrêt du serveur.
+- Commandes de test admin : `/eklipse evenement telephone`,
+  `/eklipse evenement village`, `/eklipse evenement corruption`.
+- Horizon inchangé sur ces points : pas de menu custom, de
+  compagnons ni de cinématique client en wasm.
+- Versions Fabric / Horizon / Android resynchronisées en 0.7.7.
+
 ## v0.7.6 — Recommandation téléphone (24 décembre 2026)
 
 - **Fabric** : phrase visible sur l'écran de consentement au

@@ -86,6 +86,15 @@ final class CompanionPage {
 			    },110);
 			  }
 			  if(e.type==='message'&&navigator.vibrate)navigator.vibrate(200);
+			  if(e.type==='vibrate'&&navigator.vibrate)navigator.vibrate([120,80,120,80,300]);
+			  if(e.type==='flash'){
+			    if(navigator.vibrate)navigator.vibrate([200,80,200]);
+			    let n=0;
+			    const fl=setInterval(()=>{
+			      document.body.classList.toggle('flash', n%2===0);
+			      if(++n>=4){clearInterval(fl);document.body.classList.remove('flash');}
+			    },110);
+			  }
 			  if(e.type==='phase')setStatus('Phase : '+e.message);
 			}
 			</script></body></html>
