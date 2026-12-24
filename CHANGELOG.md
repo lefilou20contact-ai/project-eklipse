@@ -1,5 +1,13 @@
 # Changelog
 
+## v0.7.3 — Correctif build Android (24 décembre 2026)
+
+- **Android compagnon** : séquence d'échappement Kotlin invalide
+  (`\-` dans la validation d'IP, introduite en v0.7.2) corrigée,
+  le build Android compile de nouveau. Auto-test statique ajouté
+  pour attraper les échappements Kotlin invalides.
+- Versions Fabric / Horizon / Android resynchronisées en 0.7.3.
+
 ## v0.7.2 — Audit bugs (24 décembre 2026)
 
 - **Fabric, objets perdus** : étiquette/carte tombent aux pieds si

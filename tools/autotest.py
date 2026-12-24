@@ -245,6 +245,13 @@ check("caisse seulement Réserve Fabric", "Cette caisse ne sert que dans la Rés
 check("commande Horizon screamer", 'Command::new("eklipse screamer")' in lib)
 check("Horizon article seulement Réserve", "Les étiquettes ne se prennent que dans la Réserve" in lib)
 check("Android pas de rejeu événements", "Long.MAX_VALUE" in read("companion-android/app/src/main/java/com/lefilou/projecteklipse/companion/MainActivity.kt"))
+# Échappements Kotlin valides uniquement (\- a cassé le build Android #7)
+_kt_bad = []
+for _kt in ROOT.glob("companion-android/**/*.kt"):
+    for _m in re.finditer(r"\\(.)", _kt.read_text(encoding="utf-8"), re.S):
+        if _m.group(1) not in "tbnr'\"\\$u":
+            _kt_bad.append(f"{_kt.name}: \\{_m.group(1)}")
+check("échappements Kotlin Android valides", not _kt_bad, ", ".join(_kt_bad))
 check("licence Horizon CC0", 'license = "CC0-1.0"' in read("horizon/horizon-mod.toml"))
 check("commandes sensibles protégées", "canAdmin" in cmds_fab and "isSingleplayerOwner" in cmds_fab)
 check("clients mesurés pas comptés", "clientsPresent" in director_java)

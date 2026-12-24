@@ -84,7 +84,7 @@ class MainActivity : Activity() {
             } else {
                 val ip = ipField.text.toString().trim()
                 val code = codeField.text.toString().trim()
-                if (!ip.matches(Regex("[A-Za-z0-9.\-]+")) || !code.matches(Regex("\\d{6}"))) {
+                if (!ip.matches(Regex("[A-Za-z0-9.-]+")) || !code.matches(Regex("\\d{6}"))) {
                     status.text = "IP du PC et code à 6 chiffres requis."
                     return@setOnClickListener
                 }
