@@ -1,5 +1,19 @@
 # Changelog
 
+## v0.7.11 — Création de monde Fabric (25 décembre 2026)
+
+- **Fabric** : `dimension_type/reserve.json` et
+  `worldgen/biome/reserve.json` étaient au format d'avant
+  1.21.11 (`ultrawarm`, `bed_works`, `effects`, `spawners`...),
+  rejeté par Minecraft 26.3 au chargement des registres
+  datapack, donc à la création d'un monde. Réécrits au format
+  26.3 avec environment attributes, d'après les fichiers
+  vanilla du vrai client.jar 26.3 (the_nether, the_void),
+  mêmes réglages de Réserve : pas de ciel, plafond, lits et
+  ancre de réapparition refusés, piglins sûrs, pas de raids,
+  aucun spawn naturel. Auto-tests anti-régression ajoutés.
+- Versions Fabric / Horizon / Android resynchronisées en 0.7.11.
+
 ## v0.7.10 — Correctif build Fabric (24 décembre 2026)
 
 - **Fabric** : `Screens.getButtons` n'existe pas dans l'API

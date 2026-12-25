@@ -206,6 +206,28 @@ check("SERVER_STOPPING branché", "SERVER_STOPPING" in main_java)
 check("pas de dimension datapack dans horizon/data",
       not list((ROOT / "horizon/data").rglob("dimension/*.json"))
       and not list((ROOT / "horizon/data").rglob("worldgen/**/*.json")))
+# Création de monde Fabric (25/12) : dimension_type et biome au
+# format 26.3 (environment attributes, depuis 1.21.11). L'ancien
+# format (ultrawarm, bed_works, effects, spawners...) est rejeté
+# au chargement des registres datapack, donc à la création du monde.
+_dim_type = json.loads(read("src/main/resources/data/project_eklipse/dimension_type/reserve.json"))
+check("dimension_type 26.3 attributes",
+      isinstance(_dim_type.get("attributes"), dict)
+      and "minecraft:gameplay/bed_rule" in _dim_type["attributes"]
+      and _dim_type.get("skybox") == "none"
+      and _dim_type.get("has_ender_dragon_fight") is False)
+check("dimension_type sans champs pré-1.21.11",
+      not ({"ultrawarm", "natural", "piglin_safe", "bed_works",
+            "respawn_anchor_works", "has_raids", "effects"} & set(_dim_type)))
+_biome = json.loads(read("src/main/resources/data/project_eklipse/worldgen/biome/reserve.json"))
+check("biome Réserve 26.3 attributes",
+      isinstance(_biome.get("attributes"), dict)
+      and "minecraft:gameplay/natural_mob_spawns" in _biome["attributes"]
+      and isinstance(_biome.get("carvers"), list))
+check("biome Réserve sans champs pré-1.21.11",
+      "spawners" not in _biome and "spawn_costs" not in _biome
+      and set(_biome.get("effects", {})) <= {"water_color", "grass_color",
+                                             "foliage_color", "dry_foliage_color"})
 cmds_fab = read("src/main/java/com/lefilou/projecteklipse/command/EklipseCommands.java")
 for c in ["phase", "magasin", "galerie", "reserve", "clients",
           "consentement", "compagnons", "test"]:
