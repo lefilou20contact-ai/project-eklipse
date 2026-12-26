@@ -11,7 +11,7 @@ import net.minecraft.world.entity.decoration.ArmorStand;
 import net.minecraft.world.phys.Vec3;
 
 /**
- * Vraie cinématique teaser Fabric : caméra détachée (support
+ * Trailer Minecraft style Paladium/NG (style seulement, aucun asset repris) : vraie cinématique teaser Fabric : caméra détachée (support
  * d'armure invisible côté client, aucun bloc, aucun inventaire
  * touché), plans cinématographiques autour du point d'ancrage :
  * plongée aérienne, travelling ras du sol, orbite, push-in,
@@ -38,34 +38,34 @@ public final class CinematicCamera {
 
 	private static final Shot[] SHOTS = {
 			// 1. Plongée aérienne : très haut derrière, descente en arc.
-			new Shot(70, v(-14, 18, -20), v(-5, 5, -9),
-					v(0, 1.5, 6), v(0, 1.5, 6), 85, 70),
+			new Shot(70, v(-22, 26, -30), v(-6, 5, -10),
+					v(0, 1.5, 6), v(0, 1.5, 6), 96, 68),
 			// 2. Travelling ras du sol, latéral, contre-plongée pingouins.
-			new Shot(60, v(-10, 0.35, 9), v(10, 0.55, 8),
+			new Shot(60, v(-16, 0.3, 10), v(16, 0.6, 8),
 					v(0, 1.8, 6), v(0, 1.8, 6), 78, 72),
 			// 3. Orbite 180° autour du joueur et des clients.
-			new Shot(80, v(11, 2.2, 3), v(-11, 3.2, 3),
+			new Shot(80, v(15, 2.0, 3), v(-15, 4.0, 3),
 					v(0, 1.6, 3), v(0, 1.6, 3), 70, 64),
 			// 4. Push-in lent sur le joueur, FOV qui se resserre.
-			new Shot(60, v(0, 1.7, 10), v(0.6, 1.75, 3.2),
-					v(0, 1.65, 0), v(0, 1.65, 0), 82, 42),
+			new Shot(60, v(0, 2.2, 16), v(0.6, 1.75, 3.0),
+					v(0, 1.65, 0), v(0, 1.65, 0), 92, 38),
 			// 5. Coupe nette : travelling arrière rapide, grand angle.
-			new Shot(50, v(2, 2.0, 12), v(-3, 4.5, -14),
-					v(0, 1.6, 6), v(0, 2.2, 6), 95, 88),
+			new Shot(50, v(3, 1.6, 16), v(-5, 7, -22),
+					v(0, 1.6, 6), v(0, 2.2, 6), 104, 90),
 			// 6. Contre-plongée pingouin central, dolly-zoom.
 			new Shot(60, v(0, 0.3, 11), v(0, 0.45, 7.2),
-					v(0, 2.0, 6), v(0, 2.1, 6), 48, 92),
+					v(0, 2.0, 6), v(0, 2.1, 6), 42, 100),
 			// 7. Plongée verticale tournante, éclipse.
-			new Shot(60, v(7, 16, 7), v(-7, 13, -7),
+			new Shot(60, v(12, 24, 12), v(-12, 18, -12),
 					v(0, 1.2, 3), v(0, 1.2, 3), 76, 68),
 			// 8. Orbite basse rapide pendant le noir, clients partis.
-			new Shot(60, v(8, 1.0, 8), v(-8, 1.4, 8),
+			new Shot(60, v(12, 0.8, 10), v(-12, 1.6, 10),
 					v(0, 1.6, 6), v(0, 1.6, 6), 88, 80),
 			// 9. Travelling avant lent dans le vide laissé.
 			new Shot(60, v(0, 1.6, -6), v(0, 1.7, 4.5),
 					v(0, 1.7, 12), v(0, 1.8, 12), 66, 58),
 			// 10. Pull-back logo : recul et montée, place pour 2027.
-			new Shot(80, v(0, 2.0, 8), v(0, 9, -16),
+			new Shot(80, v(0, 2.0, 7), v(0, 14, -26),
 					v(0, 2.0, 6), v(0, 3.0, 6), 62, 74),
 	};
 

@@ -1,4 +1,4 @@
-# Cinématique teaser — vrais plans caméra — PROJECT: EKLIPSE
+# Cinématique teaser — vrais plans caméra style trailer Paladium/NG — PROJECT: EKLIPSE
 
 Refaite le 26 décembre 2026 après le retour d'Alexandre :
 « la cinématique c'est merdique », « je m'attends genre a des
