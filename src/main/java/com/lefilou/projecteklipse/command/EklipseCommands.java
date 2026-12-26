@@ -193,7 +193,7 @@ public final class EklipseCommands {
 									return 0;
 								}
 								ctx.getSource().sendSuccess(() -> Component.literal(
-										"\u00a77Cin\u00e9matique de fin lanc\u00e9e. Annuler : /eklipse secours"), false);
+										"\u00a77Cin\u00e9matique d'approche de la fin lanc\u00e9e. Annuler : /eklipse secours"), false);
 								return Command.SINGLE_SUCCESS;
 							}))
 					.then(Commands.literal("secours").executes(ctx -> {

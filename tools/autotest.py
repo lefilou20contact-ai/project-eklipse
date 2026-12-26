@@ -358,7 +358,7 @@ check("glitch tous écrans", "glitchAllScreens" in _director
     "src/client/java/com/lefilou/projecteklipse/client/ProjectEklipseClient.java"))
 check("réglages test documentés", "Réglages de test temporaires" in read("README.md"))
 
-# Cinématique de fin des versions (26/12, demande d'Alexandre)
+# Cinématique d'approche de la fin pour la vidéo (26/12, Alexandre)
 check("commande Fabric /eklipse cinematique admin",
       'literal("cinematique")' in cmds_fab and "startCinematic" in cmds_fab)
 check("cinématique Fabric complète et bornée",
@@ -366,7 +366,8 @@ check("cinématique Fabric complète et bornée",
       and "cancelCinematic" in _director
       and "CINEMATIC_DURATION_TICKS = 920" in _director
       and "CINEMATIC_COOLDOWN_TICKS = 6000" in _director
-      and "fin des versions" in _director)
+      and "approche de la fin" in _director
+      and "fin des versions" not in _director)
 check("cinématique fondu conditionné screamer",
       "new BlackoutPayload(\n\t\t\t\t\t\t\t\t\tEklipseConfig.screamerEnabled())" in _director
       or _director.count("BlackoutPayload") >= 3)
@@ -374,10 +375,11 @@ check("secours annule la cinématique", "cancelCinematic" in cmds_fab)
 check("commande Horizon /eklipse cinematique",
       'Command::new("eklipse cinematique")' in lib
       and 'Command::new("eklipse secours")' in lib
-      and "cine_step" in lib and "fin des versions" in lib)
-check("fin des versions documentée",
-      "fin des versions" in read("README.md")
-      and "fin des versions" in read("CHANGELOG.md")
+      and "cine_step" in lib and "approche" in lib
+      and "fin des versions" not in lib)
+check("approche de la fin pour la vidéo documentée",
+      "approche de la fin" in read("README.md")
+      and "approche de la fin" in read("CHANGELOG.md")
       and (ROOT / "docs/CINEMATIQUE-FIN.md").exists())
 
 check("API Screens 26.3 valide", "getButtons" not in read(

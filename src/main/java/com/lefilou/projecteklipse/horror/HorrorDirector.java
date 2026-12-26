@@ -56,9 +56,11 @@ public final class HorrorDirector {
 	private static int nextPocketAt = 12000;
 	public static final BlockPos POCKET_CENTER = new BlockPos(10000, 65, 10000);
 	public static final int POCKET_TAGS = 3;
-	// Cinématique de fin (26/12, demande d'Alexandre) : séquence
-	// scriptée d'environ 46 s, lancée par /eklipse cinematique,
-	// qui signale la fin des versions du mod. Aucun bloc touché,
+	// Cinématique d'approche de la fin (26/12, demande
+	// d'Alexandre, pensée pour être filmée dans sa vidéo) :
+	// séquence scriptée d'environ 46 s, lancée par
+	// /eklipse cinematique quand il tourne. Montée, tension,
+	// bascule finale ouverte — pas une annonce de fin. Aucun bloc touché,
 	// inventaire préservé, retour exact à l'origine, annulable
 	// par /eklipse secours, cooldown 5 min par joueur.
 	private static final Map<UUID, CinematicState> CINEMATICS = new HashMap<>();
@@ -954,9 +956,9 @@ public final class HorrorDirector {
 	}
 
 
-	// ---------- Cinématique de fin des versions ----------
+	// ---------- Cinématique d'approche de la fin (vidéo) ----------
 
-	/** Lance la cinématique de fin : magasin, Réserve, pingouins,
+	/** Lance la cinématique d'approche de la fin, pensée pour la vidéo : magasin, Réserve, pingouins,
 	 *  éclipse, interphone, fondu noir (clignotant seulement si le
 	 *  screamer est activé, fondu simple sinon), puis retour exact
 	 *  à l'origine. Aucun bloc détruit, inventaire jamais touché.
@@ -982,14 +984,14 @@ public final class HorrorDirector {
 		CINEMATIC_COOLDOWN.put(player.getUUID(),
 				tickCounter + CINEMATIC_COOLDOWN_TICKS);
 		player.sendSystemMessage(Component.literal(
-				"§8[Interphone] §7Dernière annonce de la Galerie Éclipse. "
+				"§8[Interphone] §7La Galerie Éclipse va bientôt fermer. "
 						+ "Reste où tu es, ou pars : /eklipse secours annule."));
 		player.level().playSound(null, player.blockPosition(),
 				ModSounds.INTERCOM_CHIME, SoundSource.HOSTILE, 0.9f, 0.6f);
 		CompanionServer.emit("message",
-				"Cinématique de fin de PROJECT: EKLIPSE. Dernière annonce.");
+				"Cinématique d'approche de la fin de PROJECT: EKLIPSE. Ça approche.");
 		HorrorFiles.appendJournal(player.getGameProfile().name()
-				+ " a lancé la cinématique de fin des versions.");
+				+ " a lancé la cinématique d'approche de la fin (vidéo).");
 		return true;
 	}
 
@@ -1071,12 +1073,12 @@ public final class HorrorDirector {
 					if (elapsed >= 480) {
 						state.step = 4;
 						EclipseCycle.advance(player.level().getServer(),
-								"cinématique de fin");
+								"cinématique d'approche de la fin");
 						player.sendSystemMessage(Component.literal(
-								"§8[Interphone] §7L'éclipse avance une dernière fois. "
-										+ "Ton jeu ne t'appartient plus. Il ne nous appartiendra plus non plus."));
+								"§8[Interphone] §7L'éclipse avance. Elle approche. "
+										+ "Ton jeu ne t'appartient plus."));
 						CompanionServer.emit("vibrate",
-								"L'éclipse avance une dernière fois.");
+								"L'éclipse approche.");
 					}
 				}
 				case 4 -> {
@@ -1096,17 +1098,17 @@ public final class HorrorDirector {
 						discardCinematicPenguins(state);
 						player.sendSystemMessage(Component.literal(
 								"§8[Interphone] §7Les clients sont partis pendant le noir. "
-										+ "La Galerie reste ouverte. Pour toujours. Sans nous."));
+										+ "Ou ils attendent, juste hors champ."));
 					}
 				}
 				case 6 -> {
 					if (elapsed >= 840) {
 						state.step = 7;
 						player.sendSystemMessage(Component.literal(
-								"§bPROJECT: EKLIPSE §7— fin des versions. "
-										+ "Merci d'avoir visité la Galerie Éclipse."));
+								"§bPROJECT: EKLIPSE §7— l'éclipse approche. "
+										+ "La Galerie n'a pas encore fermé. Reviens quand elle sera totale."));
 						CompanionServer.emit("message",
-								"PROJECT: EKLIPSE — fin des versions. Merci.");
+								"PROJECT: EKLIPSE — l'éclipse approche. La Galerie n'a pas encore fermé.");
 					}
 				}
 				default -> {

@@ -97,7 +97,7 @@ possible, après son test validé : contrôle de compilation contre le
 SDK épinglé pour `EntityRenderer`, `screen_opening` et `data_files`,
 puis branchement un par un, chacun avec son filet de sécurité.
 
-## Cinématique de fin (v0.8.0, 26 décembre 2026)
+## Cinématique d'approche de la fin, pour la vidéo (v0.8.0/v0.8.1, 26 décembre 2026)
 
 `/eklipse cinematique` existe aussi en Horizon : étapes et textes
 interphone identiques à Fabric, sons et avance d'éclipse par

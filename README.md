@@ -109,28 +109,35 @@ Protocole : [docs/PROTOCOLE-COMPAGNONS.md](docs/PROTOCOLE-COMPAGNONS.md)
 | `/eklipse magasin` | Coordonnées de la Galerie Éclipse |
 | `/eklipse phase` | Phase d'éclipse actuelle et temps restant |
 | `/eklipse carte` | Reçois une carte de fidélité (clic droit : phase + étiquettes) |
-| `/eklipse cinematique` | Cinématique de fin des versions (admin, ~46 s, annulable) |
+| `/eklipse cinematique` | Cinématique d'approche de la fin pour la vidéo (admin, ~46 s, annulable) |
 | `/eklipse secours` | Annule la cinématique / sort de la poche après 3 min |
 
-## Cinématique de fin des versions (v0.8.0)
+## Cinématique d'approche de la fin, pour la vidéo (v0.8.0, ton corrigé en v0.8.1)
 
-Demandée par Alexandre le 26 décembre 2026 : `/eklipse cinematique`
-(admin : propriétaire solo ou gamemaster) lance la séquence de fin
-du mod, environ 46 secondes, là où tu te trouves — idéalement dans
-la Galerie. Interphone, musique d'ascenseur, trois pingouins-clients
+Demandée par Alexandre le 26 décembre 2026, précisée le même jour :
+« L'approche de la fin pardon du mod pour la vidéo ». Donc pas une
+annonce brutale de fin des versions dans le jeu : une montée
+filmable, à lancer quand il tourne. `/eklipse cinematique`
+(admin : propriétaire solo ou gamemaster) lance la séquence
+d'approche de la fin, environ 46 secondes, là où tu te trouves —
+idéalement dans la Galerie, caméra déjà en place. Interphone, musique d'ascenseur, trois pingouins-clients
 statues en arc devant toi, rappel de la Réserve et des 5 étiquettes,
-l'éclipse avance une dernière fois, fondu noir (clignotant seulement
+l'éclipse avance et approche, fondu noir (clignotant seulement
 si le screamer est activé, fondu simple sinon — désactivé par défaut
 en version de test), les clients disparaissent pendant le noir,
-puis « PROJECT: EKLIPSE — fin des versions » et retour exact à ta
+puis bascule finale ouverte : « PROJECT: EKLIPSE — l'éclipse
+approche. La Galerie n'a pas encore fermé. Reviens quand elle sera
+totale. » et retour exact à ta
 position et ton orientation d'origine. Aucun bloc détruit,
 inventaire jamais touché, cooldown 5 minutes, annulable à tout
 moment par `/eklipse secours`. Mort ou changement de dimension :
 nettoyage sans téléport forcé. Compagnons appairés : messages et
 vibration, uniquement s'ils sont déjà démarrés avec consentement.
 
-Cette cinématique signale la **fin des versions** du mod : v0.8.0 est
-la dernière version prévue. Aucune release GitHub n'est publiée sans
+C'est la cinématique d'**approche de la fin pour la vidéo** :
+montée, tension, fin ouverte, rien qui casse le monde ni
+l'inventaire, rejouable après cooldown pour refaire une prise.
+Aucune release GitHub n'est publiée sans
 test en jeu validé par Alexandre (création de monde v0.7.11 encore
 à retester, puis cette cinématique). Détail :
 [docs/CINEMATIQUE-FIN.md](docs/CINEMATIQUE-FIN.md). Horizon :

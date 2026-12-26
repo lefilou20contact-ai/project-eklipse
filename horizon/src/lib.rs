@@ -43,7 +43,7 @@ struct State {
     screamer_enabled: bool,
     whisper_index: u64,
     tick: u64,
-    // Cinématique de fin (26/12) : (joueur, tick de départ, étape).
+    // Cinématique d'approche de la fin pour la vidéo (26/12) : (joueur, tick de départ, étape).
     // Version Horizon honnête : textes interphone, sons et éclipse
     // par commandes serveur ; pas de fondu noir client ni de
     // pingouins suivis/supprimés, l'API wasm au pin ne les prouve pas.
@@ -497,7 +497,7 @@ impl Hooks for Mod {
                         s.cinematic_cooldown_until = tick + 6000;
                     });
                     if let Some(p) = player {
-                        tell(host, p, "[Interphone] Dernière annonce de la Galerie Éclipse. /eklipse secours annule.".to_owned());
+                        tell(host, p, "[Interphone] La Galerie Éclipse va bientôt fermer. /eklipse secours annule.".to_owned());
                     }
                     run(host, &format!(
                         "playsound project_eklipse:intercom_chime hostile @a {} {} {} 0.9 0.6",
@@ -544,7 +544,7 @@ impl Hooks for Mod {
                 }
             });
         }
-        // Cinématique de fin Horizon : mêmes étapes et textes que
+        // Cinématique d'approche de la fin Horizon (vidéo) : mêmes étapes et textes que
         // Fabric, sans fondu client ni pingouins suivis (wasm).
         let cine_step = with_state(|s| {
             let Some((uuid, start, step)) = s.cinematic else { return None };
@@ -553,9 +553,9 @@ impl Hooks for Mod {
                 0 if elapsed >= 80 => Some((1, "[Interphone] La Galerie a ouvert près du spawn. Impeccable. Éclairée. Ouverte 24h/24.")),
                 1 if elapsed >= 200 => Some((2, "[Interphone] Les clients sont entrés. Mannequins en phase Claire. Observateurs ensuite.")),
                 2 if elapsed >= 340 => Some((3, "[Interphone] Derrière la porte, la Réserve. Cinq étiquettes, puis la caisse. Aucune autre sortie.")),
-                3 if elapsed >= 480 => Some((4, "[Interphone] L'éclipse avance une dernière fois. Ton jeu ne t'appartient plus. Il ne nous appartiendra plus non plus.")),
-                4 if elapsed >= 720 => Some((5, "[Interphone] Les clients sont partis pendant le noir. La Galerie reste ouverte. Pour toujours. Sans nous.")),
-                5 if elapsed >= 840 => Some((6, "PROJECT: EKLIPSE — fin des versions. Merci d'avoir visité la Galerie Éclipse.")),
+                3 if elapsed >= 480 => Some((4, "[Interphone] L'éclipse avance. Elle approche. Ton jeu ne t'appartient plus.")),
+                4 if elapsed >= 720 => Some((5, "[Interphone] Les clients sont partis pendant le noir. Ou ils attendent, juste hors champ.")),
+                5 if elapsed >= 840 => Some((6, "PROJECT: EKLIPSE — l'éclipse approche. La Galerie n'a pas encore fermé. Reviens quand elle sera totale.")),
                 6 if elapsed >= 920 => Some((7, "La Galerie te rend exactement où elle t'a pris. Fin de la cinématique.")),
                 _ => None,
             };

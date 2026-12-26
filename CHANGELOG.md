@@ -1,5 +1,18 @@
 # Changelog
 
+## v0.8.1 — Approche de la fin, pour la vidéo (26 décembre 2026)
+
+- Précision d'Alexandre : « L'approche de la fin pardon du mod
+  pour la vidéo ». La cinématique n'annonce plus brutalement la
+  fin des versions dans le jeu : montée filmable (magasin,
+  pingouins, Réserve, éclipse qui approche, fondu, disparition),
+  bascule finale ouverte « PROJECT: EKLIPSE — l'éclipse
+  approche. La Galerie n'a pas encore fermé. Reviens quand elle
+  sera totale. », retour exact, rejouable après cooldown pour
+  refaire une prise. Textes Fabric et Horizon, README et docs
+  alignés.
+- Versions Fabric / Horizon / Android resynchronisées en 0.8.1.
+
 ## v0.8.0 — Cinématique de fin des versions (26 décembre 2026)
 
 - **Nouvelle commande admin `/eklipse cinematique`** (demande
