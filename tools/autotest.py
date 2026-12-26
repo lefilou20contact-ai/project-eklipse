@@ -364,7 +364,7 @@ check("commande Fabric /eklipse cinematique admin",
 check("cinématique Fabric complète et bornée",
       "startCinematic" in _director and "tickCinematic" in _director
       and "cancelCinematic" in _director
-      and "CINEMATIC_DURATION_TICKS = 920" in _director
+      and "CINEMATIC_DURATION_TICKS = 520" in _director
       and "CINEMATIC_COOLDOWN_TICKS = 6000" in _director
       and "approche de la fin" in _director
       and "fin des versions" not in _director)

@@ -58,14 +58,14 @@ public final class HorrorDirector {
 	public static final int POCKET_TAGS = 3;
 	// Cinématique d'approche de la fin (26/12, demande
 	// d'Alexandre, pensée pour être filmée dans sa vidéo) :
-	// séquence scriptée d'environ 46 s, lancée par
+	// séquence teaser courte d'environ 26 s, plans courts, lancée par
 	// /eklipse cinematique quand il tourne. Montée, tension,
 	// bascule finale ouverte — pas une annonce de fin. Aucun bloc touché,
 	// inventaire préservé, retour exact à l'origine, annulable
 	// par /eklipse secours, cooldown 5 min par joueur.
 	private static final Map<UUID, CinematicState> CINEMATICS = new HashMap<>();
 	private static final Map<UUID, Integer> CINEMATIC_COOLDOWN = new HashMap<>();
-	public static final int CINEMATIC_DURATION_TICKS = 920;
+	public static final int CINEMATIC_DURATION_TICKS = 520;
 	public static final int CINEMATIC_COOLDOWN_TICKS = 6000;
 
 	private static final class CinematicState {
@@ -988,8 +988,8 @@ public final class HorrorDirector {
 						+ "Reste où tu es, ou pars : /eklipse secours annule."));
 		player.level().playSound(null, player.blockPosition(),
 				ModSounds.INTERCOM_CHIME, SoundSource.HOSTILE, 0.9f, 0.6f);
-		CompanionServer.emit("message",
-				"Cinématique d'approche de la fin de PROJECT: EKLIPSE. Ça approche.");
+		CompanionServer.emit("vibrate",
+				"PROJECT: EKLIPSE — teaser. Ton téléphone vibre tout seul.");
 		HorrorFiles.appendJournal(player.getGameProfile().name()
 				+ " a lancé la cinématique d'approche de la fin (vidéo).");
 		return true;
@@ -1040,7 +1040,7 @@ public final class HorrorDirector {
 			}
 			switch (state.step) {
 				case 0 -> {
-					if (elapsed >= 80) {
+					if (elapsed >= 60) {
 						state.step = 1;
 						player.sendSystemMessage(Component.literal(
 								"§8[Interphone] §7La Galerie a ouvert près du spawn. "
@@ -1050,7 +1050,7 @@ public final class HorrorDirector {
 					}
 				}
 				case 1 -> {
-					if (elapsed >= 200) {
+					if (elapsed >= 130) {
 						state.step = 2;
 						spawnCinematicPenguins(player, state);
 						player.sendSystemMessage(Component.literal(
@@ -1061,16 +1061,16 @@ public final class HorrorDirector {
 					}
 				}
 				case 2 -> {
-					if (elapsed >= 340) {
+					if (elapsed >= 210) {
 						state.step = 3;
 						player.sendSystemMessage(Component.literal(
-								"§8[Interphone] §7Derrière la porte, la Réserve. "
-										+ "Cinq étiquettes, puis la caisse. Aucune autre sortie."));
-						glitchAllScreens(player, "La Réserve se referme.");
+								"§8[Notification] §7La Galerie t'a choisi. Ton jeu ne t'appartient plus. "
+										+ "Derrière la porte, la Réserve : cinq étiquettes, puis la caisse."));
+						glitchAllScreens(player, "NOTIFICATION — La Galerie t'a choisi.");
 					}
 				}
 				case 3 -> {
-					if (elapsed >= 480) {
+					if (elapsed >= 290) {
 						state.step = 4;
 						EclipseCycle.advance(player.level().getServer(),
 								"cinématique d'approche de la fin");
@@ -1082,7 +1082,7 @@ public final class HorrorDirector {
 					}
 				}
 				case 4 -> {
-					if (elapsed >= 620) {
+					if (elapsed >= 350) {
 						state.step = 5;
 						if (ServerPlayNetworking.canSend(player, BlackoutPayload.TYPE)) {
 							ServerPlayNetworking.send(player, new BlackoutPayload(
@@ -1093,22 +1093,21 @@ public final class HorrorDirector {
 					}
 				}
 				case 5 -> {
-					if (elapsed >= 720) {
+					if (elapsed >= 420) {
 						state.step = 6;
 						discardCinematicPenguins(state);
 						player.sendSystemMessage(Component.literal(
-								"§8[Interphone] §7Les clients sont partis pendant le noir. "
-										+ "Ou ils attendent, juste hors champ."));
+								"§8[Interphone] §7Le pingouin était au milieu. Il n'y est plus. "
+										+ "Ou il attend, juste hors champ."));
 					}
 				}
 				case 6 -> {
-					if (elapsed >= 840) {
+					if (elapsed >= 470) {
 						state.step = 7;
 						player.sendSystemMessage(Component.literal(
-								"§bPROJECT: EKLIPSE §7— l'éclipse approche. "
-										+ "La Galerie n'a pas encore fermé. Reviens quand elle sera totale."));
+								"§bPROJECT: EKLIPSE §7— l'éclipse approche."));
 						CompanionServer.emit("message",
-								"PROJECT: EKLIPSE — l'éclipse approche. La Galerie n'a pas encore fermé.");
+								"PROJECT: EKLIPSE — l'éclipse approche.");
 					}
 				}
 				default -> {

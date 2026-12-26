@@ -1,5 +1,22 @@
 # Changelog
 
+## v0.8.2 — Cinématique teaser (26 décembre 2026)
+
+- Précision d'Alexandre : « La cinémathèque pour le treaser
+  [teaser] ». La cinématique devient courte et filmable pour le
+  teaser PROJECT: EKLIPSE d'avance (vacances) : ~26 s, plans
+  courts — téléphone qui vibre si compagnon connecté, magasin,
+  trois pingouins statues, notification poche, Réserve,
+  5 étiquettes/caisse, éclipse qui approche, fondu noir
+  village/pingouin (clignotant seulement si screamer activé),
+  disparition, logo final « PROJECT: EKLIPSE — l'éclipse
+  approche. » sans date incrustée : « 2027 » s'ajoutera au
+  montage, comme décidé le 24 décembre. Annulable par
+  `/eklipse secours`, cooldown 5 min, aucun bloc détruit,
+  inventaire préservé, retour exact. Horizon : mêmes étapes et
+  textes, limites wasm inchangées.
+- Versions Fabric / Horizon / Android resynchronisées en 0.8.2.
+
 ## v0.8.1 — Approche de la fin, pour la vidéo (26 décembre 2026)
 
 - Précision d'Alexandre : « L'approche de la fin pardon du mod
