@@ -43,6 +43,12 @@ struct State {
     screamer_enabled: bool,
     whisper_index: u64,
     tick: u64,
+    // Cinématique de fin (26/12) : (joueur, tick de départ, étape).
+    // Version Horizon honnête : textes interphone, sons et éclipse
+    // par commandes serveur ; pas de fondu noir client ni de
+    // pingouins suivis/supprimés, l'API wasm au pin ne les prouve pas.
+    cinematic: Option<(u128, u64, u32)>,
+    cinematic_cooldown_until: u64,
     last_event: Option<CompanionEvent>,
 }
 
@@ -59,6 +65,8 @@ impl Default for State {
             screamer_enabled: false,
             whisper_index: 0,
             tick: 0,
+            cinematic: None,
+            cinematic_cooldown_until: 0,
             last_event: None,
         }
     }
@@ -350,6 +358,8 @@ impl Hooks for Mod {
             Command::new("eklipse screamer"),
             Command::new("eklipse screamer oui"),
             Command::new("eklipse screamer non"),
+            Command::new("eklipse cinematique"),
+            Command::new("eklipse secours"),
         ]);
     }
 
@@ -474,9 +484,44 @@ impl Hooks for Mod {
                     "Screamer automatique : désactivé (version de test). Réactiver : /eklipse screamer oui".to_owned()
                 }));
             }
+            "cinematique" => {
+                let (tick, busy, cooldown) = with_state(|s| (
+                    s.tick, s.cinematic.is_some(), s.tick < s.cinematic_cooldown_until));
+                if busy || cooldown || player.is_none() {
+                    let _ = host.commands().feedback(Text::literal(
+                        "Cinématique impossible : déjà en cours ou cooldown de 5 minutes.".to_owned(),
+                    ));
+                } else {
+                    with_state(|s| {
+                        s.cinematic = player.map(|p| (p.uuid(), tick, 0));
+                        s.cinematic_cooldown_until = tick + 6000;
+                    });
+                    if let Some(p) = player {
+                        tell(host, p, "[Interphone] Dernière annonce de la Galerie Éclipse. /eklipse secours annule.".to_owned());
+                    }
+                    run(host, &format!(
+                        "playsound project_eklipse:intercom_chime hostile @a {} {} {} 0.9 0.6",
+                        pos[0] as i32, pos[1] as i32, pos[2] as i32));
+                }
+            }
+            "secours" => {
+                let cancelled = with_state(|s| {
+                    let mine = match (s.cinematic, player) {
+                        (Some((uuid, _, _)), Some(p)) => uuid == p.uuid(),
+                        _ => false,
+                    };
+                    if mine { s.cinematic = None; }
+                    mine
+                });
+                let _ = host.commands().feedback(Text::literal(if cancelled {
+                    "Secours. Cinématique annulée.".to_owned()
+                } else {
+                    "Secours indisponible : aucune cinématique en cours pour toi.".to_owned()
+                }));
+            }
             _ => {
                 let _ = host.commands().feedback(Text::literal(
-                    "PROJECT: EKLIPSE — /eklipse phase|magasin|galerie|reserve|clients|carte|consentement|compagnons|screamer. Clic droit : clochette, comptoir, étagères, articles, plafonniers, porte, caisse.".to_owned(),
+                    "PROJECT: EKLIPSE — /eklipse phase|magasin|galerie|reserve|clients|carte|consentement|compagnons|screamer|cinematique|secours. Clic droit : clochette, comptoir, étagères, articles, plafonniers, porte, caisse.".to_owned(),
                 ));
             }
         }
@@ -498,6 +543,33 @@ impl Hooks for Mod {
                     s.last_event = Some(CompanionEvent::Phase(phase));
                 }
             });
+        }
+        // Cinématique de fin Horizon : mêmes étapes et textes que
+        // Fabric, sans fondu client ni pingouins suivis (wasm).
+        let cine_step = with_state(|s| {
+            let Some((uuid, start, step)) = s.cinematic else { return None };
+            let elapsed = s.tick.saturating_sub(start);
+            let next = match step {
+                0 if elapsed >= 80 => Some((1, "[Interphone] La Galerie a ouvert près du spawn. Impeccable. Éclairée. Ouverte 24h/24.")),
+                1 if elapsed >= 200 => Some((2, "[Interphone] Les clients sont entrés. Mannequins en phase Claire. Observateurs ensuite.")),
+                2 if elapsed >= 340 => Some((3, "[Interphone] Derrière la porte, la Réserve. Cinq étiquettes, puis la caisse. Aucune autre sortie.")),
+                3 if elapsed >= 480 => Some((4, "[Interphone] L'éclipse avance une dernière fois. Ton jeu ne t'appartient plus. Il ne nous appartiendra plus non plus.")),
+                4 if elapsed >= 720 => Some((5, "[Interphone] Les clients sont partis pendant le noir. La Galerie reste ouverte. Pour toujours. Sans nous.")),
+                5 if elapsed >= 840 => Some((6, "PROJECT: EKLIPSE — fin des versions. Merci d'avoir visité la Galerie Éclipse.")),
+                6 if elapsed >= 920 => Some((7, "La Galerie te rend exactement où elle t'a pris. Fin de la cinématique.")),
+                _ => None,
+            };
+            if let Some((new_step, _)) = next {
+                if new_step >= 7 { s.cinematic = None; }
+                else { s.cinematic = Some((uuid, start, new_step)); }
+            }
+            next.map(|(new_step, line)| (uuid, new_step, line))
+        });
+        if let Some((uuid, new_step, line)) = cine_step {
+            if new_step == 4 { advance_eclipse(host); }
+            if let Some(p) = host.player(uuid) {
+                tell(host, p, line.to_owned());
+            }
         }
         if tick % 900 == 0 {
             let line = with_state(|s| {

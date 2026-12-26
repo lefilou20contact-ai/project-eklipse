@@ -109,6 +109,33 @@ Protocole : [docs/PROTOCOLE-COMPAGNONS.md](docs/PROTOCOLE-COMPAGNONS.md)
 | `/eklipse magasin` | Coordonnées de la Galerie Éclipse |
 | `/eklipse phase` | Phase d'éclipse actuelle et temps restant |
 | `/eklipse carte` | Reçois une carte de fidélité (clic droit : phase + étiquettes) |
+| `/eklipse cinematique` | Cinématique de fin des versions (admin, ~46 s, annulable) |
+| `/eklipse secours` | Annule la cinématique / sort de la poche après 3 min |
+
+## Cinématique de fin des versions (v0.8.0)
+
+Demandée par Alexandre le 26 décembre 2026 : `/eklipse cinematique`
+(admin : propriétaire solo ou gamemaster) lance la séquence de fin
+du mod, environ 46 secondes, là où tu te trouves — idéalement dans
+la Galerie. Interphone, musique d'ascenseur, trois pingouins-clients
+statues en arc devant toi, rappel de la Réserve et des 5 étiquettes,
+l'éclipse avance une dernière fois, fondu noir (clignotant seulement
+si le screamer est activé, fondu simple sinon — désactivé par défaut
+en version de test), les clients disparaissent pendant le noir,
+puis « PROJECT: EKLIPSE — fin des versions » et retour exact à ta
+position et ton orientation d'origine. Aucun bloc détruit,
+inventaire jamais touché, cooldown 5 minutes, annulable à tout
+moment par `/eklipse secours`. Mort ou changement de dimension :
+nettoyage sans téléport forcé. Compagnons appairés : messages et
+vibration, uniquement s'ils sont déjà démarrés avec consentement.
+
+Cette cinématique signale la **fin des versions** du mod : v0.8.0 est
+la dernière version prévue. Aucune release GitHub n'est publiée sans
+test en jeu validé par Alexandre (création de monde v0.7.11 encore
+à retester, puis cette cinématique). Détail :
+[docs/CINEMATIQUE-FIN.md](docs/CINEMATIQUE-FIN.md). Horizon :
+même commande, version wasm honnête (textes, sons, éclipse,
+annulation ; pas de fondu client ni de pingouins suivis).
 
 ## Installation
 

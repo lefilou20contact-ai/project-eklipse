@@ -1,5 +1,28 @@
 # Changelog
 
+## v0.8.0 — Cinématique de fin des versions (26 décembre 2026)
+
+- **Nouvelle commande admin `/eklipse cinematique`** (demande
+  d'Alexandre : « fait une commande pour qu'on crée la
+  cinémathèque [cinématique] du mod (ce qui signifera la fin des
+  versions de ton mod) ») : séquence scriptée d'environ 46 s —
+  interphone, magasin, trois pingouins statues, Réserve et
+  5 étiquettes, éclipse qui avance une dernière fois, fondu noir
+  clignotant seulement si screamer activé (fondu simple sinon,
+  désactivé par défaut en test), disparition des clients,
+  « PROJECT: EKLIPSE — fin des versions », retour exact à
+  l'origine. Aucun bloc détruit, inventaire préservé, cooldown
+  5 min, annulable par `/eklipse secours`, nettoyage sans
+  téléport forcé en cas de mort/changement de dimension.
+- **Horizon** : même commande en version wasm honnête (textes,
+  sons, éclipse, annulation ; pas de fondu client ni de
+  pingouins suivis/supprimés au pin actuel).
+- **Fin des versions** : v0.8.0 est la dernière version prévue.
+  Aucune release GitHub publiée sans test en jeu validé par
+  Alexandre. Android inchangé fonctionnellement, version
+  resynchronisée.
+- Versions Fabric / Horizon / Android resynchronisées en 0.8.0.
+
 ## v0.7.11 — Création de monde Fabric (25 décembre 2026)
 
 - **Fabric** : `dimension_type/reserve.json` et

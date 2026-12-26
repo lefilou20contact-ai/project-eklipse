@@ -182,8 +182,28 @@ public final class EklipseCommands {
 										"\u00a77Un chunk proche se corrompt, restauration dans 20 s."), false);
 								return Command.SINGLE_SUCCESS;
 							})))
+					.then(Commands.literal("cinematique").requires(EklipseCommands::canAdmin)
+							executes(ctx -> {
+								ServerPlayer player = ctx.getSource().getPlayerOrException();
+								if (!com.lefilou.projecteklipse.horror.HorrorDirector
+										.startCinematic(player)) {
+									ctx.getSource().sendFailure(Component.literal(
+											"\u00a77Cin\u00e9matique impossible ici, d\u00e9j\u00e0 en cours, "
+													+ "dans la poche, ou cooldown de 5 minutes."));
+									return 0;
+								}
+								ctx.getSource().sendSuccess(() -> Component.literal(
+										"\u00a77Cin\u00e9matique de fin lanc\u00e9e. Annuler : /eklipse secours"), false);
+								return Command.SINGLE_SUCCESS;
+							}))
 					.then(Commands.literal("secours").executes(ctx -> {
 						ServerPlayer player = ctx.getSource().getPlayerOrException();
+						if (com.lefilou.projecteklipse.horror.HorrorDirector
+								.cancelCinematic(player)) {
+							ctx.getSource().sendSuccess(() -> Component.literal(
+									"\u00a77Secours. Cin\u00e9matique annul\u00e9e, retour \u00e0 l'origine."), false);
+							return Command.SINGLE_SUCCESS;
+						}
 						if (!com.lefilou.projecteklipse.horror.HorrorDirector
 								.rescuePocket(player)) {
 							ctx.getSource().sendFailure(Component.literal(
@@ -211,7 +231,7 @@ public final class EklipseCommands {
 					}))
 					.then(Commands.literal("aide").executes(ctx -> {
 						ctx.getSource().sendSuccess(() -> Component.literal(
-								"§bPROJECT: EKLIPSE §7— /eklipse phase|magasin|carte|galerie|reserve|clients|consentement|compagnons|screamer|test|evenement|secours. "
+								"§bPROJECT: EKLIPSE §7— /eklipse phase|magasin|carte|galerie|reserve|clients|consentement|compagnons|screamer|test|evenement|cinematique|secours. "
 										+ "Clic droit : clochette, comptoir, étagères, articles, plafonniers, porte, caisse. "
 										+ "Accroupi + clic droit : lire, demander, sonner deux fois (à vos risques)."), false);
 						return Command.SINGLE_SUCCESS;

@@ -96,3 +96,13 @@ Rester en wasm sandboxé pour le test d'Alexandre. Prochaine étape
 possible, après son test validé : contrôle de compilation contre le
 SDK épinglé pour `EntityRenderer`, `screen_opening` et `data_files`,
 puis branchement un par un, chacun avec son filet de sécurité.
+
+## Cinématique de fin (v0.8.0, 26 décembre 2026)
+
+`/eklipse cinematique` existe aussi en Horizon : étapes et textes
+interphone identiques à Fabric, sons et avance d'éclipse par
+commandes serveur, annulation `/eklipse secours`, cooldown 5 min.
+Non prouvé au pin wasm, donc non branché : fondu noir client,
+pingouins suivis puis supprimés proprement, contrôle de
+permission admin sur la commande. Le joueur Horizon n'est jamais
+déplacé par la séquence, donc aucun retour téléporté n'est promis.

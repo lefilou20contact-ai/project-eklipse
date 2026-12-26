@@ -56,6 +56,25 @@ public final class HorrorDirector {
 	private static int nextPocketAt = 12000;
 	public static final BlockPos POCKET_CENTER = new BlockPos(10000, 65, 10000);
 	public static final int POCKET_TAGS = 3;
+	// Cinématique de fin (26/12, demande d'Alexandre) : séquence
+	// scriptée d'environ 46 s, lancée par /eklipse cinematique,
+	// qui signale la fin des versions du mod. Aucun bloc touché,
+	// inventaire préservé, retour exact à l'origine, annulable
+	// par /eklipse secours, cooldown 5 min par joueur.
+	private static final Map<UUID, CinematicState> CINEMATICS = new HashMap<>();
+	private static final Map<UUID, Integer> CINEMATIC_COOLDOWN = new HashMap<>();
+	public static final int CINEMATIC_DURATION_TICKS = 920;
+	public static final int CINEMATIC_COOLDOWN_TICKS = 6000;
+
+	private static final class CinematicState {
+		net.minecraft.resources.ResourceKey<net.minecraft.world.level.Level> originDimension;
+		net.minecraft.world.phys.Vec3 originPos;
+		float originYaw;
+		float originPitch;
+		int startTick;
+		int step;
+		List<com.lefilou.projecteklipse.entity.ClientPenguin> penguins = new ArrayList<>();
+	}
 
 	private static final class PocketState {
 		net.minecraft.resources.ResourceKey<net.minecraft.world.level.Level> originDimension;
@@ -123,6 +142,11 @@ public final class HorrorDirector {
 		villageCooldownUntil = 0;
 		POCKETS.clear();
 		nextPocketAt = 12000;
+		for (CinematicState state : CINEMATICS.values()) {
+			discardCinematicPenguins(state);
+		}
+		CINEMATICS.clear();
+		CINEMATIC_COOLDOWN.clear();
 	}
 
 	public static void onDisconnect(java.util.UUID playerId) {
@@ -133,6 +157,10 @@ public final class HorrorDirector {
 		}
 		if (corruption != null && playerId.equals(corruption.owner)) {
 			restoreCorruption();
+		}
+		CinematicState cinematic = CINEMATICS.remove(playerId);
+		if (cinematic != null) {
+			discardCinematicPenguins(cinematic);
 		}
 	}
 
@@ -204,6 +232,7 @@ public final class HorrorDirector {
 		tickVillage(server);
 		tickCorruption(server);
 		tickPocket(server);
+		tickCinematic(server);
 		ServerLevel reserve = server.getLevel(ReserveDimension.RESERVE);
 		if (reserve == null) {
 			return;
@@ -924,6 +953,222 @@ public final class HorrorDirector {
 				? "Poche résolue. Tu es revenu." : "La poche t'a rendu.");
 	}
 
+
+	// ---------- Cinématique de fin des versions ----------
+
+	/** Lance la cinématique de fin : magasin, Réserve, pingouins,
+	 *  éclipse, interphone, fondu noir (clignotant seulement si le
+	 *  screamer est activé, fondu simple sinon), puis retour exact
+	 *  à l'origine. Aucun bloc détruit, inventaire jamais touché.
+	 *  Refusée si déjà en cours, en poche, ou en cooldown (5 min). */
+	public static boolean startCinematic(ServerPlayer player) {
+		if (CINEMATICS.containsKey(player.getUUID())
+				|| POCKETS.containsKey(player.getUUID())
+				|| !(player.level() instanceof ServerLevel)) {
+			return false;
+		}
+		Integer cooldownUntil = CINEMATIC_COOLDOWN.get(player.getUUID());
+		if (cooldownUntil != null && tickCounter < cooldownUntil) {
+			return false;
+		}
+		CinematicState state = new CinematicState();
+		state.originDimension = player.level().dimension();
+		state.originPos = player.position();
+		state.originYaw = player.getYRot();
+		state.originPitch = player.getXRot();
+		state.startTick = tickCounter;
+		state.step = 0;
+		CINEMATICS.put(player.getUUID(), state);
+		CINEMATIC_COOLDOWN.put(player.getUUID(),
+				tickCounter + CINEMATIC_COOLDOWN_TICKS);
+		player.sendSystemMessage(Component.literal(
+				"§8[Interphone] §7Dernière annonce de la Galerie Éclipse. "
+						+ "Reste où tu es, ou pars : /eklipse secours annule."));
+		player.level().playSound(null, player.blockPosition(),
+				ModSounds.INTERCOM_CHIME, SoundSource.HOSTILE, 0.9f, 0.6f);
+		CompanionServer.emit("message",
+				"Cinématique de fin de PROJECT: EKLIPSE. Dernière annonce.");
+		HorrorFiles.appendJournal(player.getGameProfile().name()
+				+ " a lancé la cinématique de fin des versions.");
+		return true;
+	}
+
+	public static boolean inCinematic(ServerPlayer player) {
+		return CINEMATICS.containsKey(player.getUUID());
+	}
+
+	/** Annulation propre : pingouins retirés, retour exact à
+	 *  l'origine, aucun bloc ni inventaire touché. */
+	public static boolean cancelCinematic(ServerPlayer player) {
+		CinematicState state = CINEMATICS.remove(player.getUUID());
+		if (state == null) {
+			return false;
+		}
+		endCinematic(player, state, false);
+		return true;
+	}
+
+	private static void tickCinematic(MinecraftServer server) {
+		for (var entry : new ArrayList<>(CINEMATICS.entrySet())) {
+			ServerPlayer player = server.getPlayerList().getPlayer(entry.getKey());
+			CinematicState state = entry.getValue();
+			if (player == null) {
+				continue;
+			}
+			if (!player.isAlive()
+					|| !player.level().dimension().equals(state.originDimension)) {
+				// Mort ou changement de dimension : on nettoie sans
+				// téléporter, jamais de softlock ni de retour forcé.
+				CINEMATICS.remove(entry.getKey());
+				discardCinematicPenguins(state);
+				continue;
+			}
+			int elapsed = tickCounter - state.startTick;
+			for (var penguin : state.penguins) {
+				if (!penguin.isRemoved()) {
+					penguin.lookAt(player, 30.0f, 30.0f);
+				}
+			}
+			if (elapsed % 20 == 0 && state.step >= 2 && state.step <= 6
+					&& player.level() instanceof ServerLevel level) {
+				level.sendParticles(
+						net.minecraft.core.particles.ParticleTypes.ELECTRIC_SPARK,
+						player.getX(), player.getY() + 2, player.getZ(),
+						12, 4, 2, 4, 0.03);
+			}
+			switch (state.step) {
+				case 0 -> {
+					if (elapsed >= 80) {
+						state.step = 1;
+						player.sendSystemMessage(Component.literal(
+								"§8[Interphone] §7La Galerie a ouvert près du spawn. "
+										+ "Impeccable. Éclairée. Ouverte 24h/24."));
+						player.level().playSound(null, player.blockPosition(),
+								ModSounds.MUZAK_HUM, SoundSource.AMBIENT, 0.5f, 0.9f);
+					}
+				}
+				case 1 -> {
+					if (elapsed >= 200) {
+						state.step = 2;
+						spawnCinematicPenguins(player, state);
+						player.sendSystemMessage(Component.literal(
+								"§8[Interphone] §7Les clients sont entrés. "
+										+ "Mannequins en phase Claire. Observateurs ensuite."));
+						player.level().playSound(null, player.blockPosition(),
+								ModSounds.PENGUIN_MURMUR, SoundSource.HOSTILE, 0.9f, 0.7f);
+					}
+				}
+				case 2 -> {
+					if (elapsed >= 340) {
+						state.step = 3;
+						player.sendSystemMessage(Component.literal(
+								"§8[Interphone] §7Derrière la porte, la Réserve. "
+										+ "Cinq étiquettes, puis la caisse. Aucune autre sortie."));
+						glitchAllScreens(player, "La Réserve se referme.");
+					}
+				}
+				case 3 -> {
+					if (elapsed >= 480) {
+						state.step = 4;
+						EclipseCycle.advance(player.level().getServer(),
+								"cinématique de fin");
+						player.sendSystemMessage(Component.literal(
+								"§8[Interphone] §7L'éclipse avance une dernière fois. "
+										+ "Ton jeu ne t'appartient plus. Il ne nous appartiendra plus non plus."));
+						CompanionServer.emit("vibrate",
+								"L'éclipse avance une dernière fois.");
+					}
+				}
+				case 4 -> {
+					if (elapsed >= 620) {
+						state.step = 5;
+						if (ServerPlayNetworking.canSend(player, BlackoutPayload.TYPE)) {
+							ServerPlayNetworking.send(player, new BlackoutPayload(
+									EklipseConfig.screamerEnabled()));
+						}
+						player.level().playSound(null, player.blockPosition(),
+								ModSounds.FLUORESCENT_BUZZ, SoundSource.HOSTILE, 0.8f, 0.6f);
+					}
+				}
+				case 5 -> {
+					if (elapsed >= 720) {
+						state.step = 6;
+						discardCinematicPenguins(state);
+						player.sendSystemMessage(Component.literal(
+								"§8[Interphone] §7Les clients sont partis pendant le noir. "
+										+ "La Galerie reste ouverte. Pour toujours. Sans nous."));
+					}
+				}
+				case 6 -> {
+					if (elapsed >= 840) {
+						state.step = 7;
+						player.sendSystemMessage(Component.literal(
+								"§bPROJECT: EKLIPSE §7— fin des versions. "
+										+ "Merci d'avoir visité la Galerie Éclipse."));
+						CompanionServer.emit("message",
+								"PROJECT: EKLIPSE — fin des versions. Merci.");
+					}
+				}
+				default -> {
+					if (elapsed >= CINEMATIC_DURATION_TICKS) {
+						CINEMATICS.remove(entry.getKey());
+						endCinematic(player, state, true);
+					}
+				}
+			}
+		}
+	}
+
+	/** Trois pingouins statues en arc devant le joueur, retirés
+	 *  pendant le fondu noir. Cosmétique : aucun bloc touché. */
+	private static void spawnCinematicPenguins(ServerPlayer player,
+			CinematicState state) {
+		if (!(player.level() instanceof ServerLevel level)) {
+			return;
+		}
+		var look = player.getLookAngle();
+		double sideX = -look.z;
+		double sideZ = look.x;
+		for (int i = -1; i <= 1; i++) {
+			var penguin = ModEntities.CLIENT_PENGUIN.create(level,
+					net.minecraft.world.entity.EntitySpawnReason.EVENT);
+			if (penguin == null) {
+				continue;
+			}
+			penguin.setPos(player.getX() + look.x * 6 + sideX * i * 3,
+					player.getY(), player.getZ() + look.z * 6 + sideZ * i * 3);
+			penguin.setStatue(true);
+			penguin.setPermanentlyInvulnerable(true);
+			if (level.addFreshEntity(penguin)) {
+				state.penguins.add(penguin);
+			}
+		}
+	}
+
+	private static void discardCinematicPenguins(CinematicState state) {
+		for (var penguin : state.penguins) {
+			if (!penguin.isRemoved()) {
+				penguin.discard();
+			}
+		}
+		state.penguins.clear();
+	}
+
+	private static void endCinematic(ServerPlayer player,
+			CinematicState state, boolean finished) {
+		discardCinematicPenguins(state);
+		ServerLevel origin = player.level().getServer()
+				.getLevel(state.originDimension);
+		if (origin != null && player.isAlive()) {
+			player.teleport(new net.minecraft.world.level.portal.TeleportTransition(
+					origin, state.originPos, net.minecraft.world.phys.Vec3.ZERO,
+					state.originYaw, state.originPitch, java.util.Set.of(),
+					net.minecraft.world.level.portal.TeleportTransition.DO_NOTHING));
+		}
+		player.sendSystemMessage(Component.literal(finished
+				? "§7La Galerie te rend exactement où elle t'a pris. Fin de la cinématique."
+				: "§7Cinématique annulée. La Galerie te rend exactement où elle t'a pris."));
+	}
 
 	private static void spawnClientNear(ServerLevel level, ServerPlayer player) {
 		double angle = level.getRandom().nextDouble() * Math.PI * 2;
