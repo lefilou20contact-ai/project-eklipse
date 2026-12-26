@@ -545,18 +545,18 @@ impl Hooks for Mod {
             });
         }
         // Cinématique d'approche de la fin Horizon (vidéo) : mêmes étapes et textes que
-        // Fabric, sans fondu client ni pingouins suivis (wasm).
+        // Fabric, sans caméra détachée, fondu client ni pingouins suivis (wasm : les vrais plans sont Fabric).
         let cine_step = with_state(|s| {
             let Some((uuid, start, step)) = s.cinematic else { return None };
             let elapsed = s.tick.saturating_sub(start);
             let next = match step {
-                0 if elapsed >= 60 => Some((1, "[Interphone] La Galerie a ouvert près du spawn. Impeccable. Éclairée. Ouverte 24h/24.")),
+                0 if elapsed >= 70 => Some((1, "[Interphone] La Galerie a ouvert près du spawn. Impeccable. Éclairée. Ouverte 24h/24.")),
                 1 if elapsed >= 130 => Some((2, "[Interphone] Les clients sont entrés. Mannequins en phase Claire. Observateurs ensuite.")),
                 2 if elapsed >= 210 => Some((3, "[Notification] La Galerie t'a choisi. Ton jeu ne t'appartient plus. Derrière la porte, la Réserve : cinq étiquettes, puis la caisse.")),
-                3 if elapsed >= 290 => Some((4, "[Interphone] L'éclipse avance. Elle approche. Ton jeu ne t'appartient plus.")),
-                4 if elapsed >= 420 => Some((5, "[Interphone] Le pingouin était au milieu. Il n'y est plus. Ou il attend, juste hors champ.")),
-                5 if elapsed >= 470 => Some((6, "PROJECT: EKLIPSE — l'éclipse approche.")),
-                6 if elapsed >= 520 => Some((7, "La Galerie te rend exactement où elle t'a pris. Fin de la cinématique.")),
+                3 if elapsed >= 320 => Some((4, "[Interphone] L'éclipse avance. Elle approche. Ton jeu ne t'appartient plus.")),
+                4 if elapsed >= 500 => Some((5, "[Interphone] Le pingouin était au milieu. Il n'y est plus. Ou il attend, juste hors champ.")),
+                5 if elapsed >= 560 => Some((6, "PROJECT: EKLIPSE — l'éclipse approche.")),
+                6 if elapsed >= 640 => Some((7, "La Galerie te rend exactement où elle t'a pris. Fin de la cinématique.")),
                 _ => None,
             };
             if let Some((new_step, _)) = next {

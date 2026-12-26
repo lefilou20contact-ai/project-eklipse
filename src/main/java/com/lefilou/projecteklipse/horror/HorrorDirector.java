@@ -3,6 +3,7 @@ package com.lefilou.projecteklipse.horror;
 import com.lefilou.projecteklipse.companion.CompanionServer;
 import com.lefilou.projecteklipse.entity.ModEntities;
 import com.lefilou.projecteklipse.network.BlackoutPayload;
+import com.lefilou.projecteklipse.network.CinematicPayload;
 import com.lefilou.projecteklipse.network.GlitchPayload;
 import com.lefilou.projecteklipse.network.ScreamerPayload;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
@@ -65,7 +66,7 @@ public final class HorrorDirector {
 	// par /eklipse secours, cooldown 5 min par joueur.
 	private static final Map<UUID, CinematicState> CINEMATICS = new HashMap<>();
 	private static final Map<UUID, Integer> CINEMATIC_COOLDOWN = new HashMap<>();
-	public static final int CINEMATIC_DURATION_TICKS = 520;
+	public static final int CINEMATIC_DURATION_TICKS = 640;
 	public static final int CINEMATIC_COOLDOWN_TICKS = 6000;
 
 	private static final class CinematicState {
@@ -415,7 +416,7 @@ public final class HorrorDirector {
 			double dist = Math.sqrt(player.blockPosition().distSqr(state.center));
 			switch (state.stage) {
 				case 0 -> {
-					if (dist > 56) {
+					if (dist > 32) { // ~2 chunks : ordre de revenir
 						state.stage = 1;
 						state.stageTick = tickCounter;
 						player.sendSystemMessage(Component.literal(
@@ -427,7 +428,7 @@ public final class HorrorDirector {
 					}
 				}
 				case 1 -> {
-					if (dist < 28) {
+					if (dist < 24) {
 						startVillageChaos(player, level, state);
 					} else if (tickCounter - state.stageTick > 12000) {
 						VILLAGES.remove(player.getUUID());
@@ -438,7 +439,7 @@ public final class HorrorDirector {
 					if (state.penguin != null && !state.penguin.isRemoved()) {
 						state.penguin.lookAt(player, 30.0f, 30.0f);
 					}
-					if (dist < 14 || tickCounter - state.stageTick > 200) {
+					if (dist < 10 || tickCounter - state.stageTick > 240) {
 						state.stage = 3;
 						state.stageTick = tickCounter;
 						boolean flicker = EklipseConfig.screamerEnabled();
@@ -452,7 +453,7 @@ public final class HorrorDirector {
 				}
 				case 3 -> {
 					// Le pingouin disparaît pendant le noir clignotant.
-					if (tickCounter - state.stageTick >= 15) {
+					if (tickCounter - state.stageTick >= 32) { // noir fini, puis il n'est plus là
 						if (state.penguin != null && !state.penguin.isRemoved()) {
 							state.penguin.discard();
 						}
@@ -497,7 +498,7 @@ public final class HorrorDirector {
 		}
 		BlockPos center = BlockPos.containing(
 				x / villagers.size(), y / villagers.size(), z / villagers.size());
-		return player.blockPosition().distSqr(center) < 28 * 28 ? center : null;
+		return player.blockPosition().distSqr(center) < 24 * 24 ? center : null;
 	}
 
 	private static void startVillageChaos(ServerPlayer player, ServerLevel level,
@@ -512,9 +513,10 @@ public final class HorrorDirector {
 		var box = new net.minecraft.world.phys.AABB(state.center).inflate(32, 16, 32);
 		for (var villager : level.getEntities(player, box,
 				e -> !e.isRemoved() && isVillager(e))) {
-			villager.setDeltaMovement(
-					(level.getRandom().nextDouble() - 0.5) * 0.6, 0.35,
-					(level.getRandom().nextDouble() - 0.5) * 0.6);
+			double dx = villager.getX() - state.center.getX();
+			double dz = villager.getZ() - state.center.getZ();
+			double len = Math.max(1.0, Math.sqrt(dx * dx + dz * dz));
+			villager.setDeltaMovement(dx / len * 0.45, 0.12, dz / len * 0.45);
 		}
 		int groundY = level.getHeight(
 				net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING_NO_LEAVES,
@@ -983,9 +985,15 @@ public final class HorrorDirector {
 		CINEMATICS.put(player.getUUID(), state);
 		CINEMATIC_COOLDOWN.put(player.getUUID(),
 				tickCounter + CINEMATIC_COOLDOWN_TICKS);
+		spawnCinematicPenguins(player, state);
+		if (ServerPlayNetworking.canSend(player, CinematicPayload.TYPE)) {
+			ServerPlayNetworking.send(player, new CinematicPayload(true,
+					state.originPos.x, state.originPos.y, state.originPos.z,
+					state.originYaw, state.originPitch));
+		}
 		player.sendSystemMessage(Component.literal(
 				"§8[Interphone] §7La Galerie Éclipse va bientôt fermer. "
-						+ "Reste où tu es, ou pars : /eklipse secours annule."));
+						+ "Caméra détachée : /eklipse secours annule."));
 		player.level().playSound(null, player.blockPosition(),
 				ModSounds.INTERCOM_CHIME, SoundSource.HOSTILE, 0.9f, 0.6f);
 		CompanionServer.emit("vibrate",
@@ -1023,6 +1031,11 @@ public final class HorrorDirector {
 				// téléporter, jamais de softlock ni de retour forcé.
 				CINEMATICS.remove(entry.getKey());
 				discardCinematicPenguins(state);
+				if (ServerPlayNetworking.canSend(player, CinematicPayload.TYPE)) {
+					ServerPlayNetworking.send(player, new CinematicPayload(false,
+							state.originPos.x, state.originPos.y, state.originPos.z,
+							state.originYaw, state.originPitch));
+				}
 				continue;
 			}
 			int elapsed = tickCounter - state.startTick;
@@ -1040,7 +1053,7 @@ public final class HorrorDirector {
 			}
 			switch (state.step) {
 				case 0 -> {
-					if (elapsed >= 60) {
+					if (elapsed >= 70) {
 						state.step = 1;
 						player.sendSystemMessage(Component.literal(
 								"§8[Interphone] §7La Galerie a ouvert près du spawn. "
@@ -1052,7 +1065,6 @@ public final class HorrorDirector {
 				case 1 -> {
 					if (elapsed >= 130) {
 						state.step = 2;
-						spawnCinematicPenguins(player, state);
 						player.sendSystemMessage(Component.literal(
 								"§8[Interphone] §7Les clients sont entrés. "
 										+ "Mannequins en phase Claire. Observateurs ensuite."));
@@ -1070,7 +1082,7 @@ public final class HorrorDirector {
 					}
 				}
 				case 3 -> {
-					if (elapsed >= 290) {
+					if (elapsed >= 320) {
 						state.step = 4;
 						EclipseCycle.advance(player.level().getServer(),
 								"cinématique d'approche de la fin");
@@ -1082,7 +1094,7 @@ public final class HorrorDirector {
 					}
 				}
 				case 4 -> {
-					if (elapsed >= 350) {
+					if (elapsed >= 440) {
 						state.step = 5;
 						if (ServerPlayNetworking.canSend(player, BlackoutPayload.TYPE)) {
 							ServerPlayNetworking.send(player, new BlackoutPayload(
@@ -1093,7 +1105,7 @@ public final class HorrorDirector {
 					}
 				}
 				case 5 -> {
-					if (elapsed >= 420) {
+					if (elapsed >= 500) {
 						state.step = 6;
 						discardCinematicPenguins(state);
 						player.sendSystemMessage(Component.literal(
@@ -1102,7 +1114,7 @@ public final class HorrorDirector {
 					}
 				}
 				case 6 -> {
-					if (elapsed >= 470) {
+					if (elapsed >= 560) {
 						state.step = 7;
 						player.sendSystemMessage(Component.literal(
 								"§bPROJECT: EKLIPSE §7— l'éclipse approche."));
@@ -1130,14 +1142,14 @@ public final class HorrorDirector {
 		var look = player.getLookAngle();
 		double sideX = -look.z;
 		double sideZ = look.x;
-		for (int i = -1; i <= 1; i++) {
+		for (int i = -2; i <= 2; i++) {
 			var penguin = ModEntities.CLIENT_PENGUIN.create(level,
 					net.minecraft.world.entity.EntitySpawnReason.EVENT);
 			if (penguin == null) {
 				continue;
 			}
-			penguin.setPos(player.getX() + look.x * 6 + sideX * i * 3,
-					player.getY(), player.getZ() + look.z * 6 + sideZ * i * 3);
+			penguin.setPos(player.getX() + look.x * 6 + sideX * i * 2.2,
+					player.getY(), player.getZ() + look.z * 6 + sideZ * i * 2.2);
 			penguin.setStatue(true);
 			penguin.setPermanentlyInvulnerable(true);
 			if (level.addFreshEntity(penguin)) {
@@ -1158,6 +1170,11 @@ public final class HorrorDirector {
 	private static void endCinematic(ServerPlayer player,
 			CinematicState state, boolean finished) {
 		discardCinematicPenguins(state);
+		if (ServerPlayNetworking.canSend(player, CinematicPayload.TYPE)) {
+			ServerPlayNetworking.send(player, new CinematicPayload(false,
+					state.originPos.x, state.originPos.y, state.originPos.z,
+					state.originYaw, state.originPitch));
+		}
 		ServerLevel origin = player.level().getServer()
 				.getLevel(state.originDimension);
 		if (origin != null && player.isAlive()) {

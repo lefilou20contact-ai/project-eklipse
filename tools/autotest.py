@@ -369,7 +369,7 @@ check("cinematique chaînée .requires().executes()",
 check("cinématique Fabric complète et bornée",
       "startCinematic" in _director and "tickCinematic" in _director
       and "cancelCinematic" in _director
-      and "CINEMATIC_DURATION_TICKS = 520" in _director
+      and "CINEMATIC_DURATION_TICKS = 640" in _director
       and "CINEMATIC_COOLDOWN_TICKS = 6000" in _director
       and "approche de la fin" in _director
       and "fin des versions" not in _director)
@@ -377,6 +377,16 @@ check("cinématique fondu conditionné screamer",
       "new BlackoutPayload(\n\t\t\t\t\t\t\t\t\tEklipseConfig.screamerEnabled())" in _director
       or _director.count("BlackoutPayload") >= 3)
 check("secours annule la cinématique", "cancelCinematic" in cmds_fab)
+_cam = read("src/client/java/com/lefilou/projecteklipse/client/CinematicCamera.java")
+check("vrais plans caméra détachée", "setCameraEntity" in _cam and "ArmorStand" in _cam
+      and "SHOTS" in _cam and "orbit" in _cam and "fov()" in _cam
+      and "hud.toggle" in _cam and "DURATION_TICKS = 640" in _cam)
+check("payload cinématique enregistré", "CinematicPayload" in read(
+    "src/main/java/com/lefilou/projecteklipse/ProjectEklipse.java")
+      and "CinematicPayload" in _director)
+check("village seuils demande Alexandre", "dist > 32" in _director
+      and "dist < 24" in _director and "dist < 10" in _director
+      and "stageTick >= 32" in _director)
 check("commande Horizon /eklipse cinematique",
       'Command::new("eklipse cinematique")' in lib
       and 'Command::new("eklipse secours")' in lib

@@ -1,5 +1,28 @@
 # Changelog
 
+## v0.9.0 — Vrais plans cinématographiques + village corrigé (26 décembre 2026)
+
+- Retour d'Alexandre : « la cinématique c'est merdique »,
+  « je m'attends genre a des plans cinématographiques de fou ».
+  La séquence texte/statues/fondu est remplacée par une vraie
+  caméra détachée Fabric (32 s, coupes nettes, FOV animé, HUD
+  masqué puis restauré, letterbox) : plongée aérienne,
+  travelling ras du sol, orbite 180°, push-in, travelling
+  arrière grand angle, contre-plongée dolly-zoom, plongée
+  tournante, orbite basse pendant le noir, travelling avant,
+  pull-back logo sans date (2027 au montage). Cinq pingouins
+  en arc, disparition pendant le noir, retour exact, annulation
+  `/eklipse secours`, cooldown 5 min, aucun bloc détruit.
+- Village corrigé selon la demande du 24 décembre : départ
+  ~2 chunks (32 blocs) au lieu de 56, retour 24 blocs, chaos
+  cosmétique sans bloc détruit, pingouin au milieu, noir
+  clignotant à l'approche puis arrêt et pingouin disparu
+  (suppression après la fin du noir, plus pendant), villageois
+  qui fuient vers l'extérieur.
+- Horizon : mêmes textes sur 32 s, limite honnête wasm, pas de
+  caméra détachée/FOV/HUD, vrais plans Fabric uniquement.
+- Versions Fabric / Horizon / Android resynchronisées en 0.9.0.
+
 ## v0.8.3 — Correctif build Fabric (26 décembre 2026)
 
 - Build Fabric rouge #53, #54 et #55 (v0.8.0 à v0.8.2) réparé :

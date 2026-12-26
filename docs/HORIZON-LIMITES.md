@@ -102,7 +102,7 @@ puis branchement un par un, chacun avec son filet de sécurité.
 `/eklipse cinematique` existe aussi en Horizon : étapes et textes
 interphone identiques à Fabric, sons et avance d'éclipse par
 commandes serveur, annulation `/eklipse secours`, cooldown 5 min.
-Non prouvé au pin wasm, donc non branché : fondu noir client,
+Non prouvé au pin wasm, donc non branché : caméra détachée et vrais plans (Fabric uniquement), FOV/HUD client, fondu noir client,
 pingouins suivis puis supprimés proprement, contrôle de
 permission admin sur la commande. Le joueur Horizon n'est jamais
 déplacé par la séquence, donc aucun retour téléporté n'est promis.

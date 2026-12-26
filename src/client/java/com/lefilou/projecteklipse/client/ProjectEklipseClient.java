@@ -46,6 +46,7 @@ public class ProjectEklipseClient implements ClientModInitializer {
 				ClientPenguinRenderer::new);
 
 		EclipseMenu.register();
+		CinematicCamera.register();
 
 		// Screamer pingouin plein écran, 0,7 s, ordonné par le serveur
 		// lors d'un appel caisse. Aucun voile permanent : juste le choc.

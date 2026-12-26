@@ -109,10 +109,10 @@ Protocole : [docs/PROTOCOLE-COMPAGNONS.md](docs/PROTOCOLE-COMPAGNONS.md)
 | `/eklipse magasin` | Coordonnées de la Galerie Éclipse |
 | `/eklipse phase` | Phase d'éclipse actuelle et temps restant |
 | `/eklipse carte` | Reçois une carte de fidélité (clic droit : phase + étiquettes) |
-| `/eklipse cinematique` | Cinématique teaser, approche de la fin (admin, ~26 s, annulable) |
+| `/eklipse cinematique` | Cinématique teaser, vrais plans caméra (admin, 32 s, annulable) |
 | `/eklipse secours` | Annule la cinématique / sort de la poche après 3 min |
 
-## Cinématique teaser — approche de la fin (v0.8.3)
+## Cinématique teaser — vrais plans caméra (v0.9.0)
 
 Demandée par Alexandre le 26 décembre 2026, précisée le même jour :
 « L'approche de la fin pardon du mod pour la vidéo », puis
