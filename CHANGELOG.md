@@ -1,5 +1,21 @@
 # Changelog
 
+## v0.8.3 — Correctif build Fabric (26 décembre 2026)
+
+- Build Fabric rouge #53, #54 et #55 (v0.8.0 à v0.8.2) réparé :
+  dans `EklipseCommands`, la commande `/eklipse cinematique`
+  enchaînait `.requires(EklipseCommands::canAdmin)` puis
+  `executes(...)` sans point ni parenthèse fermante, erreur de
+  syntaxe Java que les auto-tests statiques ne voyaient pas.
+  Corrigé en `.requires(...).executes(...)`, compilation Java
+  complète vérifiée localement contre le vrai client 26.3,
+  auto-test anti-régression ajouté sur ce chaînage.
+- Cinématique teaser inchangée : `/eklipse cinematique`,
+  annulation `/eklipse secours`, cooldown 5 min, fondu noir
+  clignotant seulement si screamer activé (désactivé par
+  défaut en test).
+- Versions Fabric / Horizon / Android resynchronisées en 0.8.3.
+
 ## v0.8.2 — Cinématique teaser (26 décembre 2026)
 
 - Précision d'Alexandre : « La cinémathèque pour le treaser

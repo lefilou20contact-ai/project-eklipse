@@ -183,7 +183,7 @@ public final class EklipseCommands {
 								return Command.SINGLE_SUCCESS;
 							})))
 					.then(Commands.literal("cinematique").requires(EklipseCommands::canAdmin)
-							executes(ctx -> {
+							.executes(ctx -> {
 								ServerPlayer player = ctx.getSource().getPlayerOrException();
 								if (!com.lefilou.projecteklipse.horror.HorrorDirector
 										.startCinematic(player)) {

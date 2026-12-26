@@ -361,6 +361,11 @@ check("réglages test documentés", "Réglages de test temporaires" in read("REA
 # Cinématique d'approche de la fin pour la vidéo (26/12, Alexandre)
 check("commande Fabric /eklipse cinematique admin",
       'literal("cinematique")' in cmds_fab and "startCinematic" in cmds_fab)
+# Régression v0.8.0-v0.8.2 : .requires(...) suivi de executes sans
+# point ni parenthèse fermante, build Fabric rouge #53-#55 alors
+# que les auto-tests passaient. Le chaînage doit être .executes.
+check("cinematique chaînée .requires().executes()",
+      ".requires(EklipseCommands::canAdmin)\n\t\t\t\t\t\t\t.executes(" in cmds_fab)
 check("cinématique Fabric complète et bornée",
       "startCinematic" in _director and "tickCinematic" in _director
       and "cancelCinematic" in _director
