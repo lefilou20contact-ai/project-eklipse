@@ -25,6 +25,7 @@ public record CinematicPayload(boolean start, double x, double y, double z,
 						buf.writeDouble(payload.z());
 						buf.writeFloat(payload.yaw());
 						buf.writeFloat(payload.pitch());
+						buf.writeVarInt(payload.shot());
 					},
 					buf -> new CinematicPayload(buf.readBoolean(),
 							buf.readDouble(), buf.readDouble(), buf.readDouble(),

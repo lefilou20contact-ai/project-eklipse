@@ -608,7 +608,7 @@ public final class HorrorDirector {
 	private static boolean tryFakeCrash(ServerPlayer player, boolean forced) {
 		if (!EklipseConfig.fakeCrashEnabled()
 				|| FAKE_CRASH_DONE.contains(player.getUUID())
-				|| !player.onGround() || player.isInWater()
+				|| player.getDeltaMovement().y < -0.5 || player.isInWater()
 				|| ReserveDimension.isReserve(player.level())) {
 			return false;
 		}
