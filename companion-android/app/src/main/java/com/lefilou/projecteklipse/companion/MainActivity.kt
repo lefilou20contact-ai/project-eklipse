@@ -168,6 +168,21 @@ class MainActivity : Activity() {
                                     flash(layout)
                                 }
                                 "phase" -> vibrate(longArrayOf(0, 80, 60, 80))
+                                "context" -> {
+                                    // Vibration d'abord, message ensuite.
+                                    vibrate(longArrayOf(0, 200))
+                                    Thread.sleep(300)
+                                    runOnUiThread { message.text = text }
+                                }
+                                "delayed" -> {
+                                    // Message différé : joué même jeu fermé,
+                                    // tant que l'app reste ouverte.
+                                    thread {
+                                        Thread.sleep(45000)
+                                        runOnUiThread { message.text = text }
+                                        vibrate(longArrayOf(0, 200, 80, 200))
+                                    }
+                                }
                             }
                         }
                     }
@@ -187,9 +202,9 @@ class MainActivity : Activity() {
         thread {
             repeat(3) {
                 runOnUiThread { layout.setBackgroundColor(Color.WHITE) }
-                Thread.sleep(110)
+                Thread.sleep(180)
                 runOnUiThread { layout.setBackgroundColor(Color.BLACK) }
-                Thread.sleep(110)
+                Thread.sleep(180)
             }
             runOnUiThread { layout.setBackgroundColor(Color.rgb(12, 10, 4)) }
         }

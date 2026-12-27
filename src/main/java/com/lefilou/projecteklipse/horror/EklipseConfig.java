@@ -109,6 +109,58 @@ public final class EklipseConfig {
 		}
 	}
 
+	/** Faux crash (v0.10) : désactivé par défaut en version de
+	 *  test, comme le screamer. /eklipse fauxcrash oui/non. */
+	public static synchronized boolean fakeCrashEnabled() {
+		load();
+		return Boolean.parseBoolean(PROPS.getProperty("faux_crash_actif", "false"));
+	}
+
+	public static synchronized void setFakeCrashEnabled(boolean value) {
+		load();
+		PROPS.setProperty("faux_crash_actif", Boolean.toString(value));
+		save();
+	}
+
+	/** Mémoire du jeu (v0.10) : compteurs persistants entre
+	 *  sessions, dans le fichier de config du mod. Aucune donnée
+	 *  personnelle du PC : uniquement des actions en jeu. */
+	public static synchronized int memoryInt(String key) {
+		load();
+		try {
+			return Integer.parseInt(PROPS.getProperty("memoire." + key, "0"));
+		} catch (NumberFormatException e) {
+			return 0;
+		}
+	}
+
+	public static synchronized int memoryIncrement(String key) {
+		load();
+		int value = memoryInt(key) + 1;
+		PROPS.setProperty("memoire." + key, Integer.toString(value));
+		PROPS.setProperty("memoire.progression",
+				Integer.toString(memoryInt("progression") + 1));
+		save();
+		return value;
+	}
+
+	public static synchronized String memoryString(String key) {
+		load();
+		return PROPS.getProperty("memoire." + key, "");
+	}
+
+	public static synchronized void memoryPut(String key, String value) {
+		load();
+		PROPS.setProperty("memoire." + key,
+				value == null ? "" : value.replaceAll("[\r\n]", " "));
+		save();
+	}
+
+	/** Progression globale : le menu s'en souvient entre sessions. */
+	public static synchronized int progression() {
+		return memoryInt("progression");
+	}
+
 	/** Dossier dédié unique où le mod a le droit d'écrire (avec consentement). */
 	public static Path dedicatedFolder() {
 		String home = System.getProperty("user.home");

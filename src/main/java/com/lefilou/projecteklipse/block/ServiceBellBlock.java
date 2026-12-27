@@ -36,6 +36,7 @@ public class ServiceBellBlock extends Block {
 				serverLevel.playSound(null, pos, ModSounds.PENGUIN_CALL, SoundSource.HOSTILE, 1.2f, 0.7f);
 				return InteractionResult.SUCCESS;
 			}
+			com.lefilou.projecteklipse.horror.PlayerMemory.increment(serverPlayer, "clochette");
 			boolean advanced = EclipseCycle.tryAdvanceManual(serverLevel.getServer(),
 					"clochette sonnée par " + serverPlayer.getGameProfile().name());
 			serverPlayer.sendSystemMessage(Component.literal(advanced

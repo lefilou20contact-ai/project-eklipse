@@ -36,8 +36,13 @@ public class ArticleBlock extends Block {
 						"§7Étiquette : « SORTIE — prix : cinq. »",
 						"§7Étiquette : « ÉCLIPSE — ne pas sonner deux fois. »",
 						"§7Étiquette : le prix est ton nom, écrit à l'envers."};
+				String lastItem = com.lefilou.projecteklipse.horror.PlayerMemory
+						.getString(serverPlayer, "dernier_objet");
 				serverPlayer.sendSystemMessage(Component.literal(
-						labels[Math.floorMod(pos.hashCode(), labels.length)]));
+						!lastItem.isBlank() && Math.floorMod(pos.hashCode(), 2) == 0
+								? "§7Étiquette : « " + lastItem
+										+ " — déjà en rayon. Prix : ton nom. »"
+								: labels[Math.floorMod(pos.hashCode(), labels.length)]));
 				return InteractionResult.SUCCESS;
 			}
 			if (!ReserveDimension.isReserve(level)) {

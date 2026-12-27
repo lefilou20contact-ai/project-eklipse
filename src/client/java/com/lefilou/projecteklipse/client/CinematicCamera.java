@@ -74,12 +74,14 @@ public final class CinematicCamera {
 	private static Vec3 forward;
 	private static Vec3 right;
 	private static int elapsed;
+	private static int shotOffset;
+	private static int shotDuration = DURATION_TICKS;
 	private static int savedFov = -1;
 	private static boolean hidHud;
 	private static final Component TITLE =
 			Component.literal("PROJECT: EKLIPSE");
 	private static final Component SUBTITLE =
-			Component.literal("l'éclipse approche");
+			Component.literal("vous êtes en rayon");
 
 	private CinematicCamera() {
 	}
@@ -110,7 +112,7 @@ public final class CinematicCamera {
 					graphics.fill(0, h - bar, w, h, 0xFF000000);
 					// Logo final sur les 4 dernières secondes, sans
 					// date : 2027 s'ajoute au montage du teaser.
-					if (elapsed >= DURATION_TICKS - 80) {
+					if (shotDuration == DURATION_TICKS && elapsed >= DURATION_TICKS - 80) {
 						Minecraft client = Minecraft.getInstance();
 						int tw = client.font.width(TITLE);
 						int sw = client.font.width(SUBTITLE);
@@ -146,7 +148,16 @@ public final class CinematicCamera {
 			client.gui.hud.toggle();
 		}
 		elapsed = 0;
-		applyShot(0);
+		// Plan séparé (v0.10) : un seul plan à filmer.
+		shotOffset = 0;
+		shotDuration = DURATION_TICKS;
+		if (payload.shot() >= 1 && payload.shot() <= SHOTS.length) {
+			for (int i = 0; i < payload.shot() - 1; i++) {
+				shotOffset += SHOTS[i].ticks();
+			}
+			shotDuration = SHOTS[payload.shot() - 1].ticks();
+		}
+		applyShot(shotOffset);
 	}
 
 	/** Arrêt propre : caméra rendue au joueur, FOV et HUD restaurés. */
@@ -171,6 +182,8 @@ public final class CinematicCamera {
 		}
 		hidHud = false;
 		elapsed = 0;
+		shotOffset = 0;
+		shotDuration = DURATION_TICKS;
 	}
 
 	private static void tick(Minecraft client) {
@@ -183,11 +196,11 @@ public final class CinematicCamera {
 			return;
 		}
 		elapsed++;
-		if (elapsed >= DURATION_TICKS) {
+		if (elapsed >= shotDuration) {
 			stop();
 			return;
 		}
-		applyShot(elapsed);
+		applyShot(shotOffset + elapsed);
 	}
 
 	private static Vec3 local(Vec3 offset) {

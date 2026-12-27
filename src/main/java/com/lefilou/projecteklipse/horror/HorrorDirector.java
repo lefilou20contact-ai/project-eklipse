@@ -4,6 +4,7 @@ import com.lefilou.projecteklipse.companion.CompanionServer;
 import com.lefilou.projecteklipse.entity.ModEntities;
 import com.lefilou.projecteklipse.network.BlackoutPayload;
 import com.lefilou.projecteklipse.network.CinematicPayload;
+import com.lefilou.projecteklipse.network.FakeCrashPayload;
 import com.lefilou.projecteklipse.network.GlitchPayload;
 import com.lefilou.projecteklipse.network.ScreamerPayload;
 import net.fabricmc.fabric.api.networking.v1.ServerPlayNetworking;
@@ -42,7 +43,10 @@ public final class HorrorDirector {
 			"Éclipse en approche. Garde ton téléphone près de toi.",
 			"Quelqu'un marche dans l'allée. Ce n'est pas toi.",
 			"Ton jeu ne t'appartient plus. Il nous appartient.",
-			"Tu peux fermer le jeu. La Galerie, elle, reste ouverte."};
+			"Tu peux fermer le jeu. La Galerie, elle, reste ouverte.",
+			"Tu es seul ?",
+			"Ne te retourne pas.",
+			"Il n'est pas resté au village."};
 	// Cinématique village : état par joueur, un seul village à la fois.
 	private static final Map<UUID, VillageState> VILLAGES = new HashMap<>();
 	private static final Set<Long> VILLAGES_DONE = new HashSet<>();
@@ -93,6 +97,9 @@ public final class HorrorDirector {
 		BlockPos center;
 		int stage; // 0 visité, 1 parti (revenir), 2 cinématique, 3 noir
 		int stageTick;
+		boolean preChaos;
+		java.util.List<net.minecraft.world.entity.Entity> namedVillagers =
+				new ArrayList<>();
 		com.lefilou.projecteklipse.entity.ClientPenguin penguin;
 	}
 
@@ -108,6 +115,26 @@ public final class HorrorDirector {
 		int restoreTick;
 		List<SavedBlock> saved = new ArrayList<>();
 	}
+	// Client Zéro (v0.10) : silhouette angles morts, un à la fois.
+	private static final Map<UUID, ClientZeroState> CLIENT_ZERO = new HashMap<>();
+	private static int nextClientZeroAt = 2400;
+	// Faux crash (v0.10) : une fois par session et par joueur.
+	private static final Set<UUID> FAKE_CRASH_DONE = new HashSet<>();
+	private static int nextFakeCrashAt = 7200;
+	// Article manquant en vitrine (v0.10, version sûre : affichage
+	// seulement, aucun objet retiré de l'inventaire).
+	private static final Map<UUID, Integer> VITRINE_AT = new HashMap<>();
+	// Conséquences village : cloche lointaine différée.
+	private static final Map<UUID, Integer> VILLAGE_BELL_AT = new HashMap<>();
+
+	private static final class ClientZeroState {
+		com.lefilou.projecteklipse.entity.ClientPenguin penguin;
+		int spawnTick;
+		boolean totale;
+		java.util.List<com.lefilou.projecteklipse.entity.ClientPenguin> frozen =
+				new ArrayList<>();
+	}
+
 	private static int tickCounter;
 	private static int penguinsSpawned;
 	private static final String[] WHISPERS = {
@@ -150,6 +177,16 @@ public final class HorrorDirector {
 		}
 		CINEMATICS.clear();
 		CINEMATIC_COOLDOWN.clear();
+		for (ClientZeroState state : CLIENT_ZERO.values()) {
+			discardClientZero(state);
+		}
+		CLIENT_ZERO.clear();
+		FAKE_CRASH_DONE.clear();
+		VITRINE_AT.clear();
+		VILLAGE_BELL_AT.clear();
+		nextClientZeroAt = 2400;
+		nextFakeCrashAt = 7200;
+		PlayerMemory.resetSession();
 	}
 
 	public static void onDisconnect(java.util.UUID playerId) {
@@ -161,6 +198,11 @@ public final class HorrorDirector {
 		if (corruption != null && playerId.equals(corruption.owner)) {
 			restoreCorruption();
 		}
+		ClientZeroState zero = CLIENT_ZERO.remove(playerId);
+		if (zero != null) {
+			discardClientZero(zero);
+		}
+		PlayerMemory.onDisconnect(playerId);
 		CinematicState cinematic = CINEMATICS.remove(playerId);
 		if (cinematic != null) {
 			discardCinematicPenguins(cinematic);
@@ -184,20 +226,31 @@ public final class HorrorDirector {
 
 	public static void onEnterReserve(ServerPlayer player) {
 		ENTERED_AT.put(player.getUUID(), player.level().getGameTime());
+		PlayerMemory.increment(player, "reserve_entrees");
 		HorrorFiles.onEnterReserve(player.getGameProfile().name());
-		CompanionServer.emit("message", "Tu es entré dans la Réserve.");
+		phoneContext("Tu es seul ?");
 	}
 
 	public static void onExitReserve(ServerPlayer player) {
 		Long entered = ENTERED_AT.remove(player.getUUID());
 		long seconds = entered == null ? 0
 				: Math.max(0, (player.level().getGameTime() - entered) / 20);
-		HorrorFiles.onExitReserve(player.getGameProfile().name(), seconds);
+		PlayerMemory.increment(player, "reserve_sorties");
+		HorrorFiles.onExitReserve(player.getGameProfile().name(), seconds,
+				PlayerMemory.ticketLines(player));
+		HorrorFiles.mutateJournal(player.getGameProfile().name()
+				+ " est ressorti. Le ticket liste ce qu'il a fait. Il ne l'a pas lu.");
 		CompanionServer.emit("message", "Tu as payé. Pour cette fois.");
 	}
 
 	/** Étiquette arrachée : les écrans et le journal le savent aussi. */
 	public static void onTagTaken(ServerPlayer player, int tags, int required) {
+		PlayerMemory.increment(player, "etiquettes");
+		if (tags == 3) {
+			HorrorFiles.mutateJournal("Troisième étiquette. "
+					+ player.getGameProfile().name()
+					+ " croit encore que la sortie est un prix.");
+		}
 		CompanionServer.emit("message",
 				"Étiquette " + tags + "/" + required + ". Les clients ont entendu.");
 		HorrorFiles.appendJournal(player.getGameProfile().name()
@@ -232,6 +285,9 @@ public final class HorrorDirector {
 		tickCounter++;
 		EclipseCycle.tick(server);
 		tickPhoneEvents(server);
+		tickClientZero(server);
+		tickFakeCrash(server);
+		tickVitrine(server);
 		tickVillage(server);
 		tickCorruption(server);
 		tickPocket(server);
@@ -249,6 +305,17 @@ public final class HorrorDirector {
 			return;
 		}
 		for (ServerPlayer player : server.getPlayerList().getPlayers()) {
+			var storeOrigin = com.lefilou.projecteklipse.world.StoreGenerator.storeOrigin();
+			PlayerMemory.observe(player, storeOrigin != null
+					&& player.blockPosition().distSqr(storeOrigin) < 30 * 30);
+			Integer bellAt = VILLAGE_BELL_AT.get(player.getUUID());
+			if (bellAt != null && tickCounter >= bellAt) {
+				VILLAGE_BELL_AT.remove(player.getUUID());
+				player.level().playSound(null, player.blockPosition(),
+						ModSounds.INTERCOM_CHIME, SoundSource.AMBIENT, 0.5f, 0.6f);
+				player.sendSystemMessage(Component.literal(
+						"§8[Interphone] §7La cloche du village sonne encore. De loin. Trop loin."));
+			}
 			if (!ReserveDimension.isReserve(player.level())) {
 				// Dans la Galerie : musique d'ascenseur et interphone, de loin en loin.
 				var origin = com.lefilou.projecteklipse.world.StoreGenerator.storeOrigin();
@@ -379,6 +446,235 @@ public final class HorrorDirector {
 		}
 	}
 
+	/** Téléphone deuxième personnage (v0.10) : vibration d'abord,
+	 *  message ensuite côté compagnon (type "context"). Consentement
+	 *  et opt-in inchangés : rien si compagnons éteints. */
+	public static void phoneContext(String message) {
+		if (CompanionServer.isRunning() && EklipseConfig.hasConsent()) {
+			CompanionServer.emit("context", message);
+		}
+	}
+
+	/** Message différé (v0.10, Kimi) : le compagnon le joue ~45 s
+	 *  plus tard, même si le jeu est fermé entre-temps, tant que
+	 *  la page/app compagnon reste ouverte. App fermée = rien,
+	 *  documenté honnêtement. */
+	public static void phoneDelayed(String message) {
+		if (CompanionServer.isRunning() && EklipseConfig.hasConsent()) {
+			CompanionServer.emit("delayed", message);
+		}
+	}
+
+	// ---------- Client Zéro (angles morts) ----------
+
+	/** Silhouette en périphérie : apparaît là où le joueur regarde
+	 *  rarement (apprentissage simple), disparaît dès qu'elle est
+	 *  regardée, pas derrière. En éclipse totale, les autres
+	 *  clients se figent : « Le responsable est arrivé. » */
+	private static void tickClientZero(MinecraftServer server) {
+		for (var entry : new ArrayList<>(CLIENT_ZERO.entrySet())) {
+			ServerPlayer player = server.getPlayerList().getPlayer(entry.getKey());
+			ClientZeroState state = entry.getValue();
+			if (player == null || state.penguin == null
+					|| state.penguin.isRemoved()) {
+				CLIENT_ZERO.remove(entry.getKey());
+				discardClientZero(state);
+				continue;
+			}
+			var look = player.getLookAngle();
+			double dx = state.penguin.getX() - player.getX();
+			double dz = state.penguin.getZ() - player.getZ();
+			double len = Math.max(0.001, Math.sqrt(dx * dx + dz * dz));
+			double dot = (look.x * dx + look.z * dz) / len;
+			boolean watched = dot > 0.86 && player.hasLineOfSight(state.penguin);
+			if (watched || tickCounter - state.spawnTick > 160) {
+				CLIENT_ZERO.remove(entry.getKey());
+				discardClientZero(state);
+				if (watched) {
+					var behind = player.blockPosition().offset(
+							(int) Math.round(-look.x * 3), 0,
+							(int) Math.round(-look.z * 3));
+					player.level().playSound(null, behind,
+							ModSounds.FOOTSTEPS_BEHIND, SoundSource.HOSTILE, 0.7f, 0.9f);
+					phoneContext("Ne te retourne pas.");
+				}
+			}
+		}
+		if (tickCounter < nextClientZeroAt || !CLIENT_ZERO.isEmpty()) {
+			return;
+		}
+		for (ServerPlayer player : server.getPlayerList().getPlayers()) {
+			if (EclipseCycle.phase() != EclipseCycle.Phase.CLAIRE
+					&& spawnClientZero(player, false)) {
+				nextClientZeroAt = tickCounter + 3600
+						+ server.overworld().getRandom().nextInt(3600);
+				return;
+			}
+		}
+		nextClientZeroAt = tickCounter + 600;
+	}
+
+	public static boolean forceClientZero(ServerPlayer player) {
+		return !CLIENT_ZERO.containsKey(player.getUUID())
+				&& spawnClientZero(player, true);
+	}
+
+	private static boolean spawnClientZero(ServerPlayer player, boolean forced) {
+		if (!(player.level() instanceof ServerLevel level)) {
+			return false;
+		}
+		float yaw = forced ? player.getYRot() + 100.0f
+				: PlayerMemory.leastLookedYaw(player);
+		double rad = Math.toRadians(yaw);
+		double dist = 11.0;
+		double x = player.getX() - Math.sin(rad) * dist;
+		double z = player.getZ() + Math.cos(rad) * dist;
+		double y = ReserveDimension.isReserve(level)
+				? ReserveDimension.FLOOR_Y + 1
+				: level.getHeight(
+						net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING_NO_LEAVES,
+						(int) x, (int) z);
+		var penguin = ModEntities.CLIENT_PENGUIN.create(level,
+				net.minecraft.world.entity.EntitySpawnReason.EVENT);
+		if (penguin == null) {
+			return false;
+		}
+		penguin.setPos(x, y, z);
+		penguin.setStatue(true);
+		penguin.setPermanentlyInvulnerable(true);
+		penguin.setCustomName(Component.literal("CLIENT ZÉRO"));
+		penguin.setCustomNameVisible(false);
+		if (!level.addFreshEntity(penguin)) {
+			return false;
+		}
+		ClientZeroState state = new ClientZeroState();
+		state.penguin = penguin;
+		state.spawnTick = tickCounter;
+		state.totale = EclipseCycle.isTotale();
+		if (state.totale) {
+			var box = new net.minecraft.world.phys.AABB(player.blockPosition())
+					.inflate(32, 16, 32);
+			for (var other : level.getEntities(player, box,
+					e -> e instanceof com.lefilou.projecteklipse.entity.ClientPenguin
+							&& e != penguin && !e.isRemoved())) {
+				var client = (com.lefilou.projecteklipse.entity.ClientPenguin) other;
+				client.setNoAi(true);
+				state.frozen.add(client);
+			}
+			player.sendSystemMessage(Component.literal(
+					"§8[Interphone] §7Le responsable est arrivé."));
+		}
+		CLIENT_ZERO.put(player.getUUID(), state);
+		PlayerMemory.increment(player, "client_zero");
+		HorrorFiles.report("Le sujet " + player.getGameProfile().name()
+				+ " a été observé depuis son angle mort. Il ne l'a pas vu.");
+		return true;
+	}
+
+	private static void discardClientZero(ClientZeroState state) {
+		if (state.penguin != null && !state.penguin.isRemoved()) {
+			state.penguin.discard();
+		}
+		for (var frozen : state.frozen) {
+			if (!frozen.isRemoved()) {
+				frozen.setNoAi(false);
+			}
+		}
+		state.frozen.clear();
+	}
+
+	// ---------- Faux crash propre ----------
+
+	/** Rare, une fois par session, désactivé par défaut (test) :
+	 *  jamais en combat ni en hauteur, après au moins 3 événements
+	 *  de mémoire. Pseudo en jeu uniquement dans le payload. */
+	private static void tickFakeCrash(MinecraftServer server) {
+		if (tickCounter < nextFakeCrashAt || !EklipseConfig.fakeCrashEnabled()) {
+			return;
+		}
+		for (ServerPlayer player : server.getPlayerList().getPlayers()) {
+			if (tryFakeCrash(player, false)) {
+				nextFakeCrashAt = tickCounter + 72000;
+				return;
+			}
+		}
+		nextFakeCrashAt = tickCounter + 1200;
+	}
+
+	public static boolean forceFakeCrash(ServerPlayer player) {
+		return tryFakeCrash(player, true);
+	}
+
+	private static boolean tryFakeCrash(ServerPlayer player, boolean forced) {
+		if (!EklipseConfig.fakeCrashEnabled()
+				|| FAKE_CRASH_DONE.contains(player.getUUID())
+				|| !player.onGround() || player.isInWater()
+				|| ReserveDimension.isReserve(player.level())) {
+			return false;
+		}
+		if (!forced && PlayerMemory.get(player, "visites")
+				+ PlayerMemory.get(player, "etiquettes")
+				+ PlayerMemory.get(player, "clochette") < 3) {
+			return false;
+		}
+		if (player.level() instanceof ServerLevel level) {
+			var box = new net.minecraft.world.phys.AABB(player.blockPosition())
+					.inflate(16, 8, 16);
+			boolean hostile = !level.getEntities(player, box,
+					e -> e instanceof net.minecraft.world.entity.monster.Monster
+							&& !(e instanceof com.lefilou.projecteklipse.entity.ClientPenguin)
+							&& !e.isRemoved()).isEmpty();
+			if (hostile) {
+				return false;
+			}
+		}
+		if (!ServerPlayNetworking.canSend(player, FakeCrashPayload.TYPE)) {
+			return false;
+		}
+		FAKE_CRASH_DONE.add(player.getUUID());
+		ServerPlayNetworking.send(player,
+				new FakeCrashPayload(player.getGameProfile().name()));
+		player.level().playSound(null, player.blockPosition(),
+				ModSounds.FLUORESCENT_BUZZ, SoundSource.HOSTILE, 0.6f, 0.5f);
+		PlayerMemory.increment(player, "faux_crash");
+		HorrorFiles.report("Le sujet " + player.getGameProfile().name()
+				+ " a cru que le jeu avait planté. Le jeu allait très bien.");
+		phoneContext("Tu peux fermer le jeu. La Galerie, elle, reste ouverte.");
+		return true;
+	}
+
+	// ---------- Article manquant en vitrine (version sûre) ----------
+
+	/** Éclipse partielle près du magasin : un objet de l'inventaire
+	 *  est « en vitrine » avec un prix, case « VENDU ». Version sûre
+	 *  documentée : affichage seulement, aucun objet retiré, donc
+	 *  aucun risque de perte. */
+	private static void tickVitrine(MinecraftServer server) {
+		if (tickCounter % 200 != 0 || EclipseCycle.phase()
+				!= EclipseCycle.Phase.PARTIELLE) {
+			return;
+		}
+		var origin = com.lefilou.projecteklipse.world.StoreGenerator.storeOrigin();
+		if (origin == null) {
+			return;
+		}
+		for (ServerPlayer player : server.getPlayerList().getPlayers()) {
+			if (player.blockPosition().distSqr(origin) > 30 * 30
+					|| tickCounter < VITRINE_AT.getOrDefault(player.getUUID(), 0)) {
+				continue;
+			}
+			String item = PlayerMemory.getString(player, "dernier_objet");
+			if (item.isBlank()) {
+				continue;
+			}
+			VITRINE_AT.put(player.getUUID(), tickCounter + 24000);
+			player.sendSystemMessage(Component.literal(
+					"§8[Vitrine] §7" + item + " — prix : ton nom. §cVENDU§7. "
+							+ "Il est toujours dans ton inventaire. Vérifie. Lentement."));
+			PlayerMemory.increment(player, "vitrine");
+		}
+	}
+
 	// ---------- Cinématique village ----------
 
 	/** Détection légère : villageois proches comptés toutes les
@@ -416,11 +712,28 @@ public final class HorrorDirector {
 			double dist = Math.sqrt(player.blockPosition().distSqr(state.center));
 			switch (state.stage) {
 				case 0 -> {
+					// Pré-chaos (v0.10, Kimi) : après ~60 s dans le
+					// village, les villageois regardent le joueur et
+					// une cloche sonne seule. Aucun bloc touché.
+					if (!state.preChaos && tickCounter - state.stageTick > 1200
+							&& dist < 24) {
+						state.preChaos = true;
+						var box = new net.minecraft.world.phys.AABB(state.center)
+								.inflate(32, 16, 32);
+						for (var villager : level.getEntities(player, box,
+								e -> !e.isRemoved() && isVillager(e))) {
+							villager.lookAt(player, 30.0f, 30.0f);
+						}
+						level.playSound(null, state.center,
+								ModSounds.INTERCOM_CHIME, SoundSource.AMBIENT, 0.6f, 0.8f);
+						player.sendSystemMessage(Component.literal(
+								"§8[Interphone] §7Ils te regardent. Ils ne regardaient personne, avant."));
+					}
 					if (dist > 32) { // ~2 chunks : ordre de revenir
 						state.stage = 1;
 						state.stageTick = tickCounter;
 						player.sendSystemMessage(Component.literal(
-								"§8[Interphone] §7Reviens au village. Tout de suite. Ils t'attendent."));
+								"§8[Interphone] §7Revenez. Votre article vous attend."));
 						CompanionServer.emit("vibrate",
 								"Reviens au village. Tout de suite.");
 						level.playSound(null, player.blockPosition(),
@@ -457,11 +770,23 @@ public final class HorrorDirector {
 						if (state.penguin != null && !state.penguin.isRemoved()) {
 							state.penguin.discard();
 						}
+						for (var villager : state.namedVillagers) {
+							if (!villager.isRemoved()) {
+								villager.setCustomName(null);
+								villager.setCustomNameVisible(false);
+							}
+						}
 						VILLAGES_DONE.add(villageKey(state.center));
 						VILLAGES.remove(player.getUUID());
 						villageCooldownUntil = tickCounter + 24000;
+						PlayerMemory.increment(player, "villages");
+						VILLAGE_BELL_AT.put(player.getUUID(), tickCounter + 6000);
+						phoneContext("Il n'est pas resté au village.");
+						phoneDelayed("La cloche du village sonne encore.");
+						HorrorFiles.report("Le sujet " + player.getGameProfile().name()
+								+ " est revenu au village. Le village l'attendait.");
 						player.sendSystemMessage(Component.literal(
-								"§8[Interphone] §7Le village va très bien. Il n'y avait personne au milieu."));
+								"§8[Interphone] §7Merci de votre visite. Le village va très bien. Il n'y avait personne au milieu."));
 					}
 				}
 				default -> VILLAGES.remove(player.getUUID());
@@ -510,6 +835,9 @@ public final class HorrorDirector {
 		glitchAllScreens(player, "Le village a changé. Ton jeu ne t'appartient plus.");
 		CompanionServer.emit("vibrate", "Regarde au milieu du village.");
 		// Villageois en panique, sans dégâts ni destruction.
+		// Têtes pingouins (v0.10, DeepSeek) : version sûre, nom
+		// « CLIENT » visible pendant le chaos, retiré après le noir.
+		// Aucune texture de villageois modifiée.
 		var box = new net.minecraft.world.phys.AABB(state.center).inflate(32, 16, 32);
 		for (var villager : level.getEntities(player, box,
 				e -> !e.isRemoved() && isVillager(e))) {
@@ -517,6 +845,9 @@ public final class HorrorDirector {
 			double dz = villager.getZ() - state.center.getZ();
 			double len = Math.max(1.0, Math.sqrt(dx * dx + dz * dz));
 			villager.setDeltaMovement(dx / len * 0.45, 0.12, dz / len * 0.45);
+			villager.setCustomName(Component.literal("CLIENT"));
+			villager.setCustomNameVisible(true);
+			state.namedVillagers.add(villager);
 		}
 		int groundY = level.getHeight(
 				net.minecraft.world.level.levelgen.Heightmap.Types.MOTION_BLOCKING_NO_LEAVES,
@@ -840,6 +1171,14 @@ public final class HorrorDirector {
 		level.setBlock(new BlockPos(cx - 7, cy + 2, cz - 7), article, 3);
 		level.setBlock(new BlockPos(cx + 7, cy + 2, cz - 7), article, 3);
 		level.setBlock(new BlockPos(cx, cy + 2, cz + 7), article, 3);
+		// Pièce impossible simple (v0.10, ChatGPT) : quatre portes
+		// de réserve qui ne mènent nulle part, miniature de Galerie.
+		level.setBlock(new BlockPos(cx - 7, cy + 2, cz),
+				com.lefilou.projecteklipse.block.ModBlocks.RESERVE_DOOR.defaultBlockState(), 3);
+		level.setBlock(new BlockPos(cx + 7, cy + 2, cz),
+				com.lefilou.projecteklipse.block.ModBlocks.RESERVE_DOOR.defaultBlockState(), 3);
+		level.setBlock(new BlockPos(cx, cy + 2, cz + 7),
+				com.lefilou.projecteklipse.block.ModBlocks.RESERVE_DOOR.defaultBlockState(), 3);
 		// Caisse miniature de sortie, près du mur sud.
 		level.setBlock(new BlockPos(cx, cy + 1, cz - 6),
 				com.lefilou.projecteklipse.block.ModBlocks.CHECKOUT_COUNTER.defaultBlockState(), 3);
@@ -937,6 +1276,20 @@ public final class HorrorDirector {
 	}
 
 	private static void exitPocket(ServerPlayer player, boolean solved) {
+		// Objet de poche « ??? » (v0.10, Kimi) : version sûre, pas
+		// d'objet impossible à jeter qui bloquerait l'inventaire.
+		// La carte de fidélité porte le message, qui change à
+		// chaque retour de poche.
+		if (solved) {
+			int returns = PlayerMemory.increment(player, "poche_retours");
+			String[] descriptions = {
+					"§8[???] §7Un article sans prix est dans ta poche. Tu ne te souviens pas de l'avoir pris.",
+					"§8[???] §7L'article sans prix a changé de rayon. Tout seul.",
+					"§8[???] §7L'article sans prix porte ton nom, écrit à l'envers.",
+					"§8[???] §7IL FAUT RAPPORTER."};
+			player.sendSystemMessage(Component.literal(
+					descriptions[Math.min(returns - 1, descriptions.length - 1)]));
+		}
 		PocketState state = POCKETS.remove(player.getUUID());
 		if (state == null) {
 			return;
@@ -989,7 +1342,7 @@ public final class HorrorDirector {
 		if (ServerPlayNetworking.canSend(player, CinematicPayload.TYPE)) {
 			ServerPlayNetworking.send(player, new CinematicPayload(true,
 					state.originPos.x, state.originPos.y, state.originPos.z,
-					state.originYaw, state.originPitch));
+					state.originYaw, state.originPitch, 0));
 		}
 		player.sendSystemMessage(Component.literal(
 				"§8[Interphone] §7La Galerie Éclipse va bientôt fermer. "
@@ -1000,6 +1353,44 @@ public final class HorrorDirector {
 				"PROJECT: EKLIPSE — teaser. Ton téléphone vibre tout seul.");
 		HorrorFiles.appendJournal(player.getGameProfile().name()
 				+ " a lancé la cinématique d'approche de la fin (vidéo).");
+		return true;
+	}
+
+	/** Plan teaser séparé (v0.10) : mise en scène par plan pour
+	 *  filmer proprement, montage vidéo ensuite. Voir
+	 *  docs/TEASER-v0.10.md. Même caméra détachée, un seul plan. */
+	public static boolean startPlan(ServerPlayer player, int shot) {
+		if (shot < 1 || shot > 10 || CINEMATICS.containsKey(player.getUUID())
+				|| POCKETS.containsKey(player.getUUID())
+				|| !(player.level() instanceof ServerLevel)) {
+			return false;
+		}
+		CinematicState state = new CinematicState();
+		state.originDimension = player.level().dimension();
+		state.originPos = player.position();
+		state.originYaw = player.getYRot();
+		state.originPitch = player.getXRot();
+		state.startTick = tickCounter;
+		state.step = 99;
+		CINEMATICS.put(player.getUUID(), state);
+		spawnCinematicPenguins(player, state);
+		if (ServerPlayNetworking.canSend(player, CinematicPayload.TYPE)) {
+			ServerPlayNetworking.send(player, new CinematicPayload(true,
+					state.originPos.x, state.originPos.y, state.originPos.z,
+					state.originYaw, state.originPitch, shot));
+		}
+		String[] titles = {"[EKLIPSE] 0x0001 — OUVERT 24H/24",
+				"[EKLIPSE] 0x0002 — ILS VOUS REGARDENT",
+				"[EKLIPSE] 0x0003 — NE FIXEZ PAS LES CLIENTS",
+				"[EKLIPSE] 0x0004 — VOTRE NOM EST DEMANDÉ",
+				"[EKLIPSE] 0x0005 — LA RÉSERVE N'A PAS DE FOND",
+				"[EKLIPSE] 0x0006 — LE RESPONSABLE EST ARRIVÉ",
+				"[EKLIPSE] 0x0007 — ÉCLIPSE TOTALE",
+				"[EKLIPSE] 0x0008 — IL N'EST PLUS LÀ",
+				"[EKLIPSE] 0x0009 — VOUS N'ÊTES PAS UN CLIENT",
+				"[EKLIPSE] 0x0010 — VOUS ÊTES EN RAYON"};
+		player.sendSystemMessage(Component.literal("§8" + titles[shot - 1]
+				+ " §7(plan " + shot + "/10, /eklipse secours annule)"));
 		return true;
 	}
 
@@ -1034,11 +1425,16 @@ public final class HorrorDirector {
 				if (ServerPlayNetworking.canSend(player, CinematicPayload.TYPE)) {
 					ServerPlayNetworking.send(player, new CinematicPayload(false,
 							state.originPos.x, state.originPos.y, state.originPos.z,
-							state.originYaw, state.originPitch));
+							state.originYaw, state.originPitch, 0));
 				}
 				continue;
 			}
 			int elapsed = tickCounter - state.startTick;
+			if (state.step == 99 && elapsed >= 200) {
+				CINEMATICS.remove(entry.getKey());
+				endCinematic(player, state, true);
+				continue;
+			}
 			for (var penguin : state.penguins) {
 				if (!penguin.isRemoved()) {
 					penguin.lookAt(player, 30.0f, 30.0f);
@@ -1173,7 +1569,7 @@ public final class HorrorDirector {
 		if (ServerPlayNetworking.canSend(player, CinematicPayload.TYPE)) {
 			ServerPlayNetworking.send(player, new CinematicPayload(false,
 					state.originPos.x, state.originPos.y, state.originPos.z,
-					state.originYaw, state.originPitch));
+					state.originYaw, state.originPitch, 0));
 		}
 		ServerLevel origin = player.level().getServer()
 				.getLevel(state.originDimension);

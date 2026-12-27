@@ -14,6 +14,7 @@ import com.lefilou.projecteklipse.world.ReserveBuilder;
 import com.lefilou.projecteklipse.horror.EklipseConfig;
 import com.lefilou.projecteklipse.network.BlackoutPayload;
 import com.lefilou.projecteklipse.network.CinematicPayload;
+import com.lefilou.projecteklipse.network.FakeCrashPayload;
 import com.lefilou.projecteklipse.network.GlitchPayload;
 import com.lefilou.projecteklipse.network.ScreamerPayload;
 import net.fabricmc.fabric.api.creativetab.v1.CreativeModeTabEvents;
@@ -66,6 +67,23 @@ public class ProjectEklipse implements ModInitializer {
 				GlitchPayload.TYPE, GlitchPayload.CODEC);
 		PayloadTypeRegistry.clientboundPlay().register(
 				CinematicPayload.TYPE, CinematicPayload.CODEC);
+		PayloadTypeRegistry.clientboundPlay().register(
+				FakeCrashPayload.TYPE, FakeCrashPayload.CODEC);
+		// Mémoire du jeu (v0.10) : bloc le plus posé, approximé par
+		// les clics droits avec un bloc en main. Aucune donnée PC.
+		net.fabricmc.fabric.api.event.player.UseBlockCallback.EVENT.register(
+				(player, level, hand, hit) -> {
+					if (!level.isClientSide()
+							&& player instanceof net.minecraft.server.level.ServerPlayer sp
+							&& player.getItemInHand(hand).getItem()
+									instanceof net.minecraft.world.item.BlockItem) {
+						com.lefilou.projecteklipse.horror.PlayerMemory.onBlockPlaced(sp,
+								net.minecraft.core.registries.BuiltInRegistries.ITEM
+										.getKey(player.getItemInHand(hand).getItem())
+										.getPath());
+					}
+					return net.minecraft.world.InteractionResult.PASS;
+				});
 		// Onglet créatif propre au mod : avant, blocs et objets
 		// n'existaient dans aucun onglet (interface incomplète).
 		var galerieTab = ResourceKey.create(Registries.CREATIVE_MODE_TAB,

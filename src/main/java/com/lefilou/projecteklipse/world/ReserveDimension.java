@@ -89,6 +89,11 @@ public final class ReserveDimension {
 							+ " étiquettes. La sortie reste fermée."));
 			return;
 		}
+		// Caisse qui connaît le joueur (v0.10, ChatGPT) : 6/5.
+		if (com.lefilou.projecteklipse.horror.PlayerMemory.get(player, "reserve_sorties") >= 1) {
+			player.sendSystemMessage(Component.literal(
+					"§8[Caisse] §7CLIENT ENREGISTRÉ : 6/5. §8Le sixième, c'est vous."));
+		}
 		// Le paiement : les étiquettes sont consommées.
 		int toRemove = TAGS_REQUIRED;
 		var inventory = player.getInventory();

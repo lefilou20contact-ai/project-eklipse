@@ -170,7 +170,29 @@ public final class EklipseCommands {
 										"\u00a77Notification envoy\u00e9e. Ne bouge pas."), false);
 								return Command.SINGLE_SUCCESS;
 							}))
-							.then(Commands.literal("corruption").executes(ctx -> {
+							.then(Commands.literal("clientzero").executes(ctx -> {
+							ServerPlayer player = ctx.getSource().getPlayerOrException();
+							if (!com.lefilou.projecteklipse.horror.HorrorDirector
+									.forceClientZero(player)) {
+								ctx.getSource().sendFailure(Component.literal(
+										"\u00a77Client Zéro déjà là, ou impossible ici."));
+								return 0;
+							}
+							ctx.getSource().sendSuccess(() -> Component.literal(
+									"\u00a77Il est dans ton angle mort. Ne te retourne pas tout de suite."), false);
+							return Command.SINGLE_SUCCESS;
+						}))
+						.then(Commands.literal("fauxcrash").executes(ctx -> {
+							ServerPlayer player = ctx.getSource().getPlayerOrException();
+							if (!com.lefilou.projecteklipse.horror.HorrorDirector
+									.forceFakeCrash(player)) {
+								ctx.getSource().sendFailure(Component.literal(
+										"\u00a77Faux crash impossible : désactivé (/eklipse fauxcrash oui), déjà fait cette session, en l'air, en Réserve ou hostile proche."));
+								return 0;
+							}
+							return Command.SINGLE_SUCCESS;
+						}))
+						.then(Commands.literal("corruption").executes(ctx -> {
 								ServerPlayer player = ctx.getSource().getPlayerOrException();
 								if (!com.lefilou.projecteklipse.horror.HorrorDirector
 										.forceCorruption(player)) {
@@ -182,7 +204,44 @@ public final class EklipseCommands {
 										"\u00a77Un chunk proche se corrompt, restauration dans 20 s."), false);
 								return Command.SINGLE_SUCCESS;
 							})))
-					.then(Commands.literal("cinematique").requires(EklipseCommands::canAdmin)
+					.then(Commands.literal("fauxcrash").requires(EklipseCommands::canAdmin)
+						.executes(ctx -> {
+							ctx.getSource().sendSuccess(() -> Component.literal(
+									EklipseConfig.fakeCrashEnabled()
+											? "\u00a77Faux crash : \u00a7aactivé\u00a77 (une fois par session, jamais en combat/hauteur). Couper : /eklipse fauxcrash non"
+											: "\u00a77Faux crash : \u00a7cdésactivé\u00a77 (version de test). Réactiver : /eklipse fauxcrash oui"), false);
+							return Command.SINGLE_SUCCESS;
+						})
+						.then(Commands.literal("oui").executes(ctx -> {
+							EklipseConfig.setFakeCrashEnabled(true);
+							ctx.getSource().sendSuccess(() -> Component.literal(
+									"\u00a7aFaux crash activé. \u00a77Pseudo en jeu uniquement, aucune donnée de ton PC. Couper : /eklipse fauxcrash non"), false);
+							return Command.SINGLE_SUCCESS;
+						}))
+						.then(Commands.literal("non").executes(ctx -> {
+							EklipseConfig.setFakeCrashEnabled(false);
+							ctx.getSource().sendSuccess(() -> Component.literal(
+									"\u00a77Faux crash désactivé."), false);
+							return Command.SINGLE_SUCCESS;
+						})))
+				.then(Commands.literal("plan").requires(EklipseCommands::canAdmin)
+						.then(Commands.argument("numero",
+								com.mojang.brigadier.arguments.IntegerArgumentType.integer(1, 10))
+								.executes(ctx -> {
+									ServerPlayer player = ctx.getSource().getPlayerOrException();
+									int shot = com.mojang.brigadier.arguments.IntegerArgumentType
+											.getInteger(ctx, "numero");
+									if (!com.lefilou.projecteklipse.horror.HorrorDirector
+											.startPlan(player, shot)) {
+										ctx.getSource().sendFailure(Component.literal(
+												"\u00a77Plan impossible ici ou déjà en cours. Annuler : /eklipse secours"));
+										return 0;
+									}
+									ctx.getSource().sendSuccess(() -> Component.literal(
+											"\u00a77Plan teaser " + shot + "/10 lancé. Filme, puis monte (docs/TEASER-v0.10.md)."), false);
+									return Command.SINGLE_SUCCESS;
+								})))
+				.then(Commands.literal("cinematique").requires(EklipseCommands::canAdmin)
 							.executes(ctx -> {
 								ServerPlayer player = ctx.getSource().getPlayerOrException();
 								if (!com.lefilou.projecteklipse.horror.HorrorDirector
@@ -231,7 +290,7 @@ public final class EklipseCommands {
 					}))
 					.then(Commands.literal("aide").executes(ctx -> {
 						ctx.getSource().sendSuccess(() -> Component.literal(
-								"§bPROJECT: EKLIPSE §7— /eklipse phase|magasin|carte|galerie|reserve|clients|consentement|compagnons|screamer|test|evenement|cinematique|secours. "
+								"§bPROJECT: EKLIPSE §7— /eklipse phase|magasin|carte|galerie|reserve|clients|consentement|compagnons|screamer|fauxcrash|test|evenement|cinematique|plan|secours. "
 										+ "Clic droit : clochette, comptoir, étagères, articles, plafonniers, porte, caisse. "
 										+ "Accroupi + clic droit : lire, demander, sonner deux fois (à vos risques)."), false);
 						return Command.SINGLE_SUCCESS;

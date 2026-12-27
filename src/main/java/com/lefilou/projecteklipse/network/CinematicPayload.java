@@ -9,9 +9,11 @@ import net.minecraft.network.protocol.common.custom.CustomPacketPayload;
  * d'ancrage (position/orientation du joueur au lancement), le
  * client Fabric joue de vrais plans caméra détachée autour de ce
  * point. start=false : arrêt immédiat, caméra rendue au joueur.
+ * shot=0 : teaser complet ; shot=1..10 : plan séparé à filmer
+ * (v0.10, mise en scène par plan pour le montage vidéo).
  */
 public record CinematicPayload(boolean start, double x, double y, double z,
-		float yaw, float pitch) implements CustomPacketPayload {
+		float yaw, float pitch, int shot) implements CustomPacketPayload {
 	public static final Type<CinematicPayload> TYPE =
 			new Type<>(ProjectEklipse.id("cinematic"));
 	public static final StreamCodec<net.minecraft.network.RegistryFriendlyByteBuf, CinematicPayload> CODEC =
@@ -26,7 +28,7 @@ public record CinematicPayload(boolean start, double x, double y, double z,
 					},
 					buf -> new CinematicPayload(buf.readBoolean(),
 							buf.readDouble(), buf.readDouble(), buf.readDouble(),
-							buf.readFloat(), buf.readFloat()));
+							buf.readFloat(), buf.readFloat(), buf.readVarInt()));
 
 	@Override
 	public Type<? extends CustomPacketPayload> type() {

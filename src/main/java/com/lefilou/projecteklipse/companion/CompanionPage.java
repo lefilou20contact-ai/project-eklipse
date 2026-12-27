@@ -83,7 +83,7 @@ final class CompanionPage {
 			      if(++n>=6){clearInterval(flash);
 			        document.body.classList.remove('flash');
 			        setTimeout(()=>document.body.classList.remove('scream'),1800);}
-			    },110);
+			    },180);
 			  }
 			  if(e.type==='message'&&navigator.vibrate)navigator.vibrate(200);
 			  if(e.type==='vibrate'&&navigator.vibrate)navigator.vibrate([120,80,120,80,300]);
@@ -93,9 +93,20 @@ final class CompanionPage {
 			    const fl=setInterval(()=>{
 			      document.body.classList.toggle('flash', n%2===0);
 			      if(++n>=4){clearInterval(fl);document.body.classList.remove('flash');}
-			    },110);
+			    },180);
 			  }
 			  if(e.type==='phase')setStatus('Phase : '+e.message);
+			if(e.type==='context'){
+			  if(navigator.vibrate)navigator.vibrate(200);
+			  setTimeout(()=>{m.textContent=e.message; sting();},300);
+			}
+			if(e.type==='delayed'){
+			  setTimeout(()=>{
+			    m.textContent=e.message;
+			    if(navigator.vibrate)navigator.vibrate([200,80,200]);
+			    sting();
+			  },45000);
+			}
 			}
 			</script></body></html>
 			""";

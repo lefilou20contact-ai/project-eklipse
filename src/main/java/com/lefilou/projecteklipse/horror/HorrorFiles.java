@@ -154,6 +154,11 @@ public final class HorrorFiles {
 
 	/** Sortie par la caisse : le ticket s'imprime dans le dossier dédié. */
 	public static void onExitReserveSync(String playerName, long secondsInside) {
+		onExitReserveSync(playerName, secondsInside, "");
+	}
+
+	public static void onExitReserveSync(String playerName, long secondsInside,
+			String memoryLines) {
 		appendJournalSync(playerName + " est ressorti de la Réserve. Pour cette fois.");
 		Path folder = folderOrNull();
 		if (folder == null) {
@@ -169,6 +174,8 @@ public final class HorrorFiles {
 						+ "Articles      : 5 étiquettes de prix\n"
 						+ "Temps en Réserve : " + duration + "\n"
 						+ "Total         : payé. Pour cette fois.\n"
+						+ (memoryLines == null || memoryLines.isBlank() ? ""
+								: "--------------------------------\n" + memoryLines)
 						+ "--------------------------------\n"
 						+ "Merci de votre visite.\n"
 						+ "La Galerie ne ferme jamais.\n"
@@ -195,7 +202,37 @@ public final class HorrorFiles {
 	}
 
 	public static void onExitReserve(String playerName, long secondsInside) {
-		async(() -> onExitReserveSync(playerName, secondsInside));
+		async(() -> onExitReserveSync(playerName, secondsInside, ""));
+	}
+
+	/** Ticket personnalisé (v0.10) : la mémoire du jeu s'imprime. */
+	public static void onExitReserve(String playerName, long secondsInside,
+			String memoryLines) {
+		async(() -> onExitReserveSync(playerName, secondsInside, memoryLines));
+	}
+
+	/** Rapport « Le sujet... » (v0.10, ChatGPT) : chronologie
+	 *  inquiétante, uniquement dossier dédié + consentement. */
+	public static void report(String line) {
+		async(() -> {
+			Path folder = folderOrNull();
+			if (folder == null) {
+				return;
+			}
+			appendJournalSync(line);
+			write(folder, "rapport_" + LocalDateTime.now().format(STAMP)
+					+ "_" + System.currentTimeMillis() % 1000 + ".txt",
+					"RAPPORT — GALERIE ÉCLIPSE\n\n" + line + "\n\n"
+							+ "Le sujet ne sait pas que ce rapport existe.\n"
+							+ "La Galerie n'est pas hantée. Elle est occupée.\n");
+		});
+	}
+
+	/** Journal mutant (v0.10, DeepSeek) : une ligne s'ajoute toute
+	 *  seule au journal du dossier dédié, sans notification en jeu.
+	 *  Jamais le bureau, jamais un fichier personnel. */
+	public static void mutateJournal(String line) {
+		async(() -> appendJournalSync("[ligne ajoutée sans témoin] " + line));
 	}
 
 	/** Image générée procéduralement : un pingouin, dans le noir, qui regarde. */

@@ -400,6 +400,41 @@ check("approche de la fin pour la vidéo documentée",
 check("API Screens 26.3 valide", "getButtons" not in read(
     "src/client/java/com/lefilou/projecteklipse/client/EclipseMenu.java"))
 
+# v0.10 retours IA (27/12)
+_memory = read("src/main/java/com/lefilou/projecteklipse/horror/PlayerMemory.java")
+check("mémoire du jeu persistante", "ticketLines" in _memory
+      and "leastLookedYaw" in _memory and "Vous êtes déjà venu ici" in _memory)
+check("client zéro angles morts", "tickClientZero" in _director
+      and "Le responsable est arrivé" in _director
+      and "forceClientZero" in _director)
+check("faux crash propre désactivé par défaut",
+      'getProperty("faux_crash_actif", "false")' in config_java
+      and "FakeCrashPayload" in main_java
+      and "il sait où tu habites" not in _director
+      and "user.name" not in _director)
+check("menu qui se souvient et ment", "PROGRESS_SPLASHES" in read(
+    "src/client/java/com/lefilou/projecteklipse/client/EclipseMenu.java")
+    and "Rester" in read("src/client/java/com/lefilou/projecteklipse/client/EclipseMenu.java")
+    and "CONTINUER ?" in read("src/client/java/com/lefilou/projecteklipse/client/EclipseMenu.java"))
+check("rapports et journal mutant dossier dédié",
+      "mutateJournal" in read("src/main/java/com/lefilou/projecteklipse/horror/HorrorFiles.java")
+      and "Le sujet" in read("src/main/java/com/lefilou/projecteklipse/horror/HorrorFiles.java"))
+check("téléphone contextuel et différé", "phoneContext" in _director
+      and "phoneDelayed" in _director
+      and "e.type==='context'" in read("src/main/java/com/lefilou/projecteklipse/companion/CompanionPage.java")
+      and '"delayed"' in read("companion-android/app/src/main/java/com/lefilou/projecteklipse/companion/MainActivity.kt"))
+check("caisse 6/5 et vitrine vendu", "CLIENT ENREGISTRÉ : 6/5" in read(
+    "src/main/java/com/lefilou/projecteklipse/world/ReserveDimension.java")
+    and "tickVitrine" in _director)
+check("teaser par plans", "startPlan" in _director
+      and 'literal("plan")' in cmds_fab
+      and (ROOT / "docs/TEASER-v0.10.md").exists()
+      and "vous êtes en rayon" in read("docs/TEASER-v0.10.md"))
+check("v0.10 documentée", (ROOT / "docs/V0.10-RETOURS-IA.md").exists()
+      and "v0.10.0" in read("CHANGELOG.md"))
+check("flashs compagnon bornés", "},110);" not in read(
+    "src/main/java/com/lefilou/projecteklipse/companion/CompanionPage.java"))
+
 print("== Logique pure Horizon (rustc --test) ==")
 if shutil.which("rustc"):
     with tempfile.TemporaryDirectory() as td:

@@ -39,9 +39,17 @@ public final class EclipseMenu {
 	private static final Component DEATH_TEXT =
 			Component.translatable("menu.project_eklipse.death");
 	private static final Component VERSION =
-			Component.literal("PROJECT: EKLIPSE v0.9.0");
+			Component.literal("PROJECT: EKLIPSE v0.10.0");
 	private static int versionWidth = -1;
 	private static long lastChime;
+	private static long titleOpenedAt;
+	// Splashs progressifs (v0.10) : le ton change avec la mémoire.
+	private static final String[] PROGRESS_SPLASHES = {
+			"La Galerie est ouverte. Pour toujours.",
+			"Vous êtes déjà venu ici.",
+			"Le mannequin a bougé. Normalement.",
+			"Ne te retourne pas.",
+			"Vous n'êtes pas un client… vous êtes en rayon."};
 
 	private static final int GOLD = 0xFFE8C46A;
 	private static final int ICE = 0xFFBFD9E8;
@@ -63,8 +71,9 @@ public final class EclipseMenu {
 				}
 				ScreenEvents.afterBackground(screen).register(
 						(s, graphics, mouseX, mouseY, tick) -> drawBackground(graphics));
+				titleOpenedAt = System.currentTimeMillis();
 				ScreenEvents.afterForeground(screen).register(
-						(s, graphics, mouseX, mouseY, tick) -> drawTitleForeground(client, graphics));
+						(s, graphics, mouseX, mouseY, tick) -> drawTitleForeground(client, screen, graphics));
 				// Consentement dès le lancement : proposé à l'écran
 				// titre, avant tout monde, tant que le joueur n'a pas
 				// tranché. Différé d'un tick pour ne pas changer
@@ -134,7 +143,8 @@ public final class EclipseMenu {
 	}
 
 	/** Logo en haut à gauche, accroche et version en bas. */
-	private static void drawTitleForeground(Minecraft client, GuiGraphicsExtractor graphics) {
+	private static void drawTitleForeground(Minecraft client, Screen screen,
+			GuiGraphicsExtractor graphics) {
 		int w = graphics.guiWidth();
 		int h = graphics.guiHeight();
 		// Le logo central vanilla est remplacé par la texture
@@ -146,6 +156,50 @@ public final class EclipseMenu {
 		}
 		graphics.text(client.font, VERSION,
 				w - versionWidth - 8, h - 24, ICE, true);
+		// Menu qui se souvient (v0.10, Kimi/Claude/ChatGPT) :
+		// progression persistante entre sessions.
+		int progression = com.lefilou.projecteklipse.horror.EklipseConfig.progression();
+		if (progression >= 3) {
+			// Un pingouin de plus au bord du panorama, puis deux.
+			graphics.blit(ProjectEklipse.id("textures/gui/screamer.png"),
+					w - 56, h / 3, 48, 48, 0.0f, 0.0f, 1.0f, 1.0f);
+			if (progression >= 12) {
+				graphics.blit(ProjectEklipse.id("textures/gui/screamer.png"),
+						8, h / 3, 40, 40, 0.0f, 0.0f, 1.0f, 1.0f);
+			}
+			String splash = PROGRESS_SPLASHES[Math.min(
+					progression / 4, PROGRESS_SPLASHES.length - 1)];
+			graphics.text(client.font, splash, 12, 40, GOLD, true);
+		}
+		long openedFor = System.currentTimeMillis() - titleOpenedAt;
+		if (progression >= 5 && openedFor > 2000 && openedFor < 3000) {
+			// Menu qui ment : « Quitter » devient « Rester » une
+			// seconde, en surimpression seulement. Le bouton réel
+			// quitte toujours, aucun piège.
+			for (var widget : Screens.getWidgets(screen)) {
+				if (widget instanceof Button button) {
+					String label = button.getMessage().getString();
+					if (label.contains("Quitter") || label.contains("Quit")) {
+						graphics.fill(button.getX(), button.getY(),
+								button.getX() + button.getWidth(),
+								button.getY() + button.getHeight(), 0xFF201808);
+						String rester = "Rester";
+						graphics.text(client.font, rester,
+								button.getX() + (button.getWidth()
+										- client.font.width(rester)) / 2,
+								button.getY() + 6, GOLD, true);
+					}
+				}
+			}
+		}
+		if (progression >= 8 && openedFor > 5000 && openedFor < 5600) {
+			// Bouton fantôme « CONTINUER ? », surimpression brève.
+			String ghost = "CONTINUER ?";
+			int gw = client.font.width(ghost) + 24;
+			graphics.fill((w - gw) / 2, h - 70, (w + gw) / 2, h - 50, 0xCC201808);
+			graphics.text(client.font, ghost,
+					(w - client.font.width(ghost)) / 2, h - 64, GOLD, true);
+		}
 	}
 
 	private static void drawPauseForeground(Minecraft client, GuiGraphicsExtractor graphics) {

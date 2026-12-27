@@ -50,6 +50,10 @@ struct State {
     cinematic: Option<(u128, u64, u32)>,
     cinematic_cooldown_until: u64,
     last_event: Option<CompanionEvent>,
+    // Mémoire de session v0.10 (Horizon : pas de persistance wasm
+    // prouvée, compteurs de session seulement, honnête).
+    bells: HashMap<u128, u32>,
+    exits: HashMap<u128, u32>,
 }
 
 impl Default for State {
@@ -68,6 +72,8 @@ impl Default for State {
             cinematic: None,
             cinematic_cooldown_until: 0,
             last_event: None,
+            bells: HashMap::new(),
+            exits: HashMap::new(),
         }
     }
 }
@@ -185,7 +191,14 @@ impl GalleryBlock {
         match self.0 {
             Kind::Bell => {
                 run(host, &format!("playsound project_eklipse:intercom_chime block @a {} {} {} 1 1.6", pos[0], pos[1], pos[2]));
-                tell(host, player, "Ding. Quelque part, un client lève la tête.".to_owned());
+                let bells = with_state(|s| {
+                    let b = s.bells.entry(click.player).or_insert(0);
+                    *b += 1;
+                    *b
+                });
+                tell(host, player, format!(
+                    "Ding. Quelque part, un client lève la tête. Clochette n°{bells} : la Galerie compte."
+                ));
                 advance_eclipse(host);
             }
             Kind::Article => {
@@ -243,7 +256,16 @@ impl GalleryBlock {
                 if tags < TAGS_REQUIRED {
                     tell(host, player, format!("[Caisse] Il vous manque des articles : {tags}/{TAGS_REQUIRED} étiquettes. La sortie reste fermée."));
                 } else {
-                    with_state(|s| { s.tags.insert(click.player, 0); s.in_reserve.remove(&click.player); });
+                    let exits = with_state(|s| {
+                        s.tags.insert(click.player, 0);
+                        s.in_reserve.remove(&click.player);
+                        let e = s.exits.entry(click.player).or_insert(0);
+                        *e += 1;
+                        *e
+                    });
+                    if exits >= 2 {
+                        tell(host, player, "[Caisse] CLIENT ENREGISTRÉ : 6/5. Le sixième, c'est vous.".to_owned());
+                    }
                     run(host, &format!("clear {name} project_eklipse:price_tag {TAGS_REQUIRED}"));
                     let origin = with_state(|s| s.store_origin);
                     let (tx, ty, tz) = match origin {
@@ -359,6 +381,7 @@ impl Hooks for Mod {
             Command::new("eklipse screamer oui"),
             Command::new("eklipse screamer non"),
             Command::new("eklipse cinematique"),
+            Command::new("eklipse fauxcrash"),
             Command::new("eklipse secours"),
         ]);
     }
@@ -472,6 +495,13 @@ impl Hooks for Mod {
                     "Compagnons désactivés. Les autres écrans se taisent.".to_owned()
                 }));
             }
+            "fauxcrash" => {
+                // Horizon wasm : pas d'écran client custom prouvé.
+                // Le faux crash complet reste Fabric, honnête.
+                let _ = host.commands().feedback(Text::literal(
+                    "Faux crash : version complète Fabric uniquement (/eklipse fauxcrash oui). En Horizon, rien n'est simulé.".to_owned(),
+                ));
+            }
             "screamer" => {
                 let enabled = match arg.as_str() {
                     "oui" => with_state(|s| { s.screamer_enabled = true; true }),
@@ -521,7 +551,7 @@ impl Hooks for Mod {
             }
             _ => {
                 let _ = host.commands().feedback(Text::literal(
-                    "PROJECT: EKLIPSE — /eklipse phase|magasin|galerie|reserve|clients|carte|consentement|compagnons|screamer|cinematique|secours. Clic droit : clochette, comptoir, étagères, articles, plafonniers, porte, caisse.".to_owned(),
+                    "PROJECT: EKLIPSE — /eklipse phase|magasin|galerie|reserve|clients|carte|consentement|compagnons|screamer|fauxcrash|cinematique|secours. Clic droit : clochette, comptoir, étagères, articles, plafonniers, porte, caisse.".to_owned(),
                 ));
             }
         }
@@ -555,7 +585,7 @@ impl Hooks for Mod {
                 2 if elapsed >= 210 => Some((3, "[Notification] La Galerie t'a choisi. Ton jeu ne t'appartient plus. Derrière la porte, la Réserve : cinq étiquettes, puis la caisse.")),
                 3 if elapsed >= 320 => Some((4, "[Interphone] L'éclipse avance. Elle approche. Ton jeu ne t'appartient plus.")),
                 4 if elapsed >= 500 => Some((5, "[Interphone] Le pingouin était au milieu. Il n'y est plus. Ou il attend, juste hors champ.")),
-                5 if elapsed >= 560 => Some((6, "PROJECT: EKLIPSE — l'éclipse approche.")),
+                5 if elapsed >= 560 => Some((6, "PROJECT: EKLIPSE — vous êtes en rayon.")),
                 6 if elapsed >= 640 => Some((7, "La Galerie te rend exactement où elle t'a pris. Fin de la cinématique.")),
                 _ => None,
             };

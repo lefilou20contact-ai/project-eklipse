@@ -1,5 +1,24 @@
 # Changelog
 
+## v0.10.0 — Retours IA appliqués (27 décembre 2026)
+
+- Alexandre : « Applique tout », après retours Perplexity, Kimi,
+  DeepSeek, ChatGPT, Claude (Mistral volontairement non demandé).
+  Détail honnête fait/partiel/impossible : docs/V0.10-RETOURS-IA.md.
+- Mémoire du jeu persistante entre sessions, ticket personnalisé,
+  Client Zéro angles morts qui apprend, village pré-chaos et
+  conséquences, menu qui se souvient/ment, faux crash propre
+  désactivé par défaut, rapports et journal mutant dans le dossier
+  dédié avec consentement, téléphone contextuel et différé,
+  article vitrine « VENDU » version sûre, caisse 6/5, pièce
+  impossible simple, objet poche « ??? » symbolique.
+- Teaser par plans `/eklipse plan 1-10`, storyboard fusionné
+  60-75 s docs/TEASER-v0.10.md, chute « vous êtes en rayon »,
+  aucune date incrustée (2027 au montage).
+- Horizon/Android : mémoire de session, types context/delayed,
+  flashs bornés photosensibilité. Versions resynchronisées 0.10.0.
+- Aucune release GitHub. Test en jeu Alexandre en attente.
+
 ## v0.9.0 — Vrais plans cinématographiques + village corrigé (26 décembre 2026)
 
 - Retour d'Alexandre : « la cinématique c'est merdique »,

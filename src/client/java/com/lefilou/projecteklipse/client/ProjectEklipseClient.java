@@ -3,6 +3,7 @@ package com.lefilou.projecteklipse.client;
 import com.lefilou.projecteklipse.ProjectEklipse;
 import com.lefilou.projecteklipse.entity.ModEntities;
 import com.lefilou.projecteklipse.network.BlackoutPayload;
+import com.lefilou.projecteklipse.network.FakeCrashPayload;
 import com.lefilou.projecteklipse.network.GlitchPayload;
 import com.lefilou.projecteklipse.network.ScreamerPayload;
 import net.fabricmc.fabric.api.client.networking.v1.ClientPlayNetworking;
@@ -37,6 +38,8 @@ public class ProjectEklipseClient implements ClientModInitializer {
 	private static volatile boolean blackoutFlicker;
 	private static volatile long glitchStart;
 	private static volatile boolean glitchIntense;
+	private static volatile long fakeCrashStart;
+	private static volatile String fakeCrashName = "";
 
 	@Override
 	public void onInitializeClient() {
@@ -168,6 +171,42 @@ public class ProjectEklipseClient implements ClientModInitializer {
 			graphics.blit(LOGO,
 					6, h - 54, 96, 48, 0.0f, 0.0f, 1.0f, 1.0f);
 		});
+
+		// Faux crash (v0.10) : écran figé simulé, statique, aucun
+		// flash rapide (photosensibilité), pseudo en jeu uniquement.
+		// Le client peut le couper localement via le même réglage.
+		ClientPlayNetworking.registerGlobalReceiver(FakeCrashPayload.TYPE,
+				(payload, context) -> {
+					if (com.lefilou.projecteklipse.horror.EklipseConfig
+							.fakeCrashEnabled()) {
+						fakeCrashName = payload.playerName();
+						fakeCrashStart = System.currentTimeMillis();
+					}
+				});
+		HudElementRegistry.addLast(ProjectEklipse.id("fake_crash_hud"),
+				(graphics, tickCounter) -> {
+					long elapsed = System.currentTimeMillis() - fakeCrashStart;
+					if (fakeCrashStart == 0 || elapsed < 0 || elapsed > 4000) {
+						return;
+					}
+					Minecraft client = Minecraft.getInstance();
+					int w = graphics.guiWidth();
+					int h = graphics.guiHeight();
+					graphics.fill(0, 0, w, h, 0xFF101010);
+					String[] lines = {
+							"[EKLIPSE] 0x00A1 — ACCÈS NON AUTORISÉ",
+							"Le jeu a cessé de répondre.",
+							"Client : " + fakeCrashName,
+							"Cause : le responsable est arrivé.",
+							"Reprise dans quelques secondes. Ne fermez rien.",
+							"La Galerie n'est pas hantée. Elle est occupée."};
+					for (int i = 0; i < lines.length; i++) {
+						int tw = client.font.width(lines[i]);
+						graphics.text(client.font, lines[i], (w - tw) / 2,
+								h / 2 - 40 + i * 16,
+								i == 0 ? 0xFFFF5555 : 0xFFD9E8F2, true);
+					}
+				});
 
 		ProjectEklipse.LOGGER.info("PROJECT: EKLIPSE client prêt. Ne fixe pas les autres clients.");
 	}

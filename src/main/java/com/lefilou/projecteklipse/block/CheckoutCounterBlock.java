@@ -32,8 +32,11 @@ public class CheckoutCounterBlock extends Block {
 								+ serverPlayer.getGameProfile().name() + "."));
 				serverLevel.playSound(null, pos, ModSounds.PENGUIN_MURMUR, SoundSource.HOSTILE, 1.0f, 0.8f);
 			} else {
+				int visits = com.lefilou.projecteklipse.horror.PlayerMemory
+						.get(serverPlayer, "visites");
 				serverPlayer.sendSystemMessage(Component.literal(
-						"§b[Comptoir] §7Phase " + EclipseCycle.phase().label + " (~"
+						"§b[Comptoir] §7Client enregistré : visite n°" + Math.max(1, visits)
+								+ ". Phase " + EclipseCycle.phase().label + " (~"
 								+ EclipseCycle.secondsLeft() + " s) | Étiquettes : " + tags + "/"
 								+ ReserveDimension.TAGS_REQUIRED
 								+ (tags >= ReserveDimension.TAGS_REQUIRED
