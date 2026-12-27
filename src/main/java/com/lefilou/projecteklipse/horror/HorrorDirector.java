@@ -722,7 +722,7 @@ public final class HorrorDirector {
 								.inflate(32, 16, 32);
 						for (var villager : level.getEntities(player, box,
 								e -> !e.isRemoved() && isVillager(e))) {
-							villager.lookAt(player, 30.0f, 30.0f);
+							villager.lookAt(net.minecraft.commands.arguments.EntityAnchorArgument.Anchor.EYES, player.position());
 						}
 						level.playSound(null, state.center,
 								ModSounds.INTERCOM_CHIME, SoundSource.AMBIENT, 0.6f, 0.8f);
