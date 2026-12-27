@@ -202,7 +202,7 @@ public class ProjectEklipseClient implements ClientModInitializer {
 							"La Galerie n'est pas hantée. Elle est occupée."};
 					for (int i = 0; i < lines.length; i++) {
 						int tw = client.font.width(lines[i]);
-						graphics.text(client.font, lines[i], (w - tw) / 2,
+						graphics.text(client.font, net.minecraft.network.chat.Component.literal(lines[i]), (w - tw) / 2,
 								h / 2 - 40 + i * 16,
 								i == 0 ? 0xFFFF5555 : 0xFFD9E8F2, true);
 					}

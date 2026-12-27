@@ -169,7 +169,7 @@ public final class EclipseMenu {
 			}
 			String splash = PROGRESS_SPLASHES[Math.min(
 					progression / 4, PROGRESS_SPLASHES.length - 1)];
-			graphics.text(client.font, splash, 12, 40, GOLD, true);
+			graphics.text(client.font, net.minecraft.network.chat.Component.literal(splash), 12, 40, GOLD, true);
 		}
 		long openedFor = System.currentTimeMillis() - titleOpenedAt;
 		if (progression >= 5 && openedFor > 2000 && openedFor < 3000) {
@@ -184,7 +184,7 @@ public final class EclipseMenu {
 								button.getX() + button.getWidth(),
 								button.getY() + button.getHeight(), 0xFF201808);
 						String rester = "Rester";
-						graphics.text(client.font, rester,
+						graphics.text(client.font, net.minecraft.network.chat.Component.literal(rester),
 								button.getX() + (button.getWidth()
 										- client.font.width(rester)) / 2,
 								button.getY() + 6, GOLD, true);
@@ -197,7 +197,7 @@ public final class EclipseMenu {
 			String ghost = "CONTINUER ?";
 			int gw = client.font.width(ghost) + 24;
 			graphics.fill((w - gw) / 2, h - 70, (w + gw) / 2, h - 50, 0xCC201808);
-			graphics.text(client.font, ghost,
+			graphics.text(client.font, net.minecraft.network.chat.Component.literal(ghost),
 					(w - client.font.width(ghost)) / 2, h - 64, GOLD, true);
 		}
 	}
