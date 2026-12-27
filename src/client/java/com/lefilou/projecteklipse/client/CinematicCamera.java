@@ -11,15 +11,18 @@ import net.minecraft.world.entity.decoration.ArmorStand;
 import net.minecraft.world.phys.Vec3;
 
 /**
- * Trailer Minecraft style Paladium/NG (style seulement, aucun asset repris) : vraie cinématique teaser Fabric : caméra détachée (support
- * d'armure invisible côté client, aucun bloc, aucun inventaire
- * touché), plans cinématographiques autour du point d'ancrage :
- * plongée aérienne, travelling ras du sol, orbite, push-in,
- * coupe nette, contre-plongée dolly-zoom, plongée tournante,
- * orbite basse, travelling avant dans le vide, pull-back logo.
- * FOV animé, HUD masqué puis restauré, bandes letterbox, logo
- * final sans date (2027 au montage). Le joueur reste sur place ;
- * le serveur le rend exactement à l'origine à la fin.
+ * Teaser validé par Alexandre le 27 décembre 2026, d'après ses
+ * exemples NationsGlory Trailer Officiel et Esports World Cup
+ * EWC26 Paris (style seulement, aucun asset repris) : image
+ * avant texte, noir/or, montée en échelle, respiration, logo
+ * seul à la fin. Storyboard 80 s en 8 temps, tourné en 10 plans
+ * séparés /eklipse plan 1-10 puis monté hors jeu (docs/
+ * TEASER-v0.10.md). Caméra détachée (support d'armure invisible
+ * côté client, aucun bloc, aucun inventaire touché), FOV animé,
+ * HUD masqué puis restauré, bandes letterbox, overlays noir/
+ * éclipse dorée/logo, aucune date incrustée (2027 au montage).
+ * Le joueur reste sur place ; le serveur le rend exactement à
+ * l'origine à la fin.
  */
 public final class CinematicCamera {
 	public static final int DURATION_TICKS = 640; // 32 s
@@ -36,35 +39,41 @@ public final class CinematicCamera {
 		return new Vec3(right, up, forward);
 	}
 
+	// 10 plans pour les 8 temps du storyboard 80 s validé :
+	// 1 éclipse dorée, 2 grand plan Galerie, 3 mannequin tête,
+	// 4 Réserve montée, 5 porte/plafonniers, 6 climax contre-
+	// plongée, 7 éclipse totale clients, 8 téléphone noir,
+	// 9 respiration mannequins, 10 logo noir. Durées = matière
+	// à filmer, le rythme 80 s se fait au montage.
 	private static final Shot[] SHOTS = {
-			// 1. Plongée aérienne : très haut derrière, descente en arc.
+			// 1. Noir, éclipse dorée qui se forme : push très lent.
+			new Shot(70, v(0, 1.6, -8), v(0, 1.7, -4),
+					v(0, 3.0, 6), v(0, 3.2, 6), 58, 50),
+			// 2. Grand plan aérien, travelling lent vers la Galerie.
 			new Shot(70, v(-22, 26, -30), v(-6, 5, -10),
 					v(0, 1.5, 6), v(0, 1.5, 6), 96, 68),
-			// 2. Travelling ras du sol, latéral, contre-plongée pingouins.
+			// 3. Travelling rayons ras du sol, mannequin tête.
 			new Shot(60, v(-16, 0.3, 10), v(16, 0.6, 8),
 					v(0, 1.8, 6), v(0, 1.8, 6), 78, 72),
-			// 3. Orbite 180° autour du joueur et des clients.
-			new Shot(80, v(15, 2.0, 3), v(-15, 4.0, 3),
-					v(0, 1.6, 3), v(0, 1.6, 3), 70, 64),
-			// 4. Push-in lent sur le joueur, FOV qui se resserre.
+			// 4. Réserve : push-in lent, FOV qui se resserre.
 			new Shot(60, v(0, 2.2, 16), v(0.6, 1.75, 3.0),
 					v(0, 1.65, 0), v(0, 1.65, 0), 92, 38),
-			// 5. Coupe nette : travelling arrière rapide, grand angle.
+			// 5. Coupe nette : travelling arrière, porte, plafonniers.
 			new Shot(50, v(3, 1.6, 16), v(-5, 7, -22),
 					v(0, 1.6, 6), v(0, 2.2, 6), 104, 90),
-			// 6. Contre-plongée pingouin central, dolly-zoom.
+			// 6. Climax : contre-plongée pingouin, dolly-zoom.
 			new Shot(60, v(0, 0.3, 11), v(0, 0.45, 7.2),
 					v(0, 2.0, 6), v(0, 2.1, 6), 42, 100),
-			// 7. Plongée verticale tournante, éclipse.
+			// 7. Plongée tournante, éclipse totale, clients avancent.
 			new Shot(60, v(12, 24, 12), v(-12, 18, -12),
 					v(0, 1.2, 3), v(0, 1.2, 3), 76, 68),
-			// 8. Orbite basse rapide pendant le noir, clients partis.
+			// 8. Noir téléphone : orbite basse très lente dans le noir.
 			new Shot(60, v(12, 0.8, 10), v(-12, 1.6, 10),
 					v(0, 1.6, 6), v(0, 1.6, 6), 88, 80),
-			// 9. Travelling avant lent dans le vide laissé.
+			// 9. Respiration : travelling avant Galerie paisible.
 			new Shot(60, v(0, 1.6, -6), v(0, 1.7, 4.5),
 					v(0, 1.7, 12), v(0, 1.8, 12), 66, 58),
-			// 10. Pull-back logo : recul et montée, place pour 2027.
+			// 10. Logo noir : pull-back, place pour 2027 au montage.
 			new Shot(80, v(0, 2.0, 7), v(0, 14, -26),
 					v(0, 2.0, 6), v(0, 3.0, 6), 62, 74),
 	};
@@ -76,6 +85,7 @@ public final class CinematicCamera {
 	private static int elapsed;
 	private static int shotOffset;
 	private static int shotDuration = DURATION_TICKS;
+	private static int currentShot; // 0 = enchaîné, 1-10 = plan séparé
 	private static int savedFov = -1;
 	private static boolean hidHud;
 	private static final Component TITLE =
@@ -110,16 +120,39 @@ public final class CinematicCamera {
 					int bar = Math.max(24, h / 9);
 					graphics.fill(0, 0, w, bar, 0xFF000000);
 					graphics.fill(0, h - bar, w, h, 0xFF000000);
-					// Logo final sur les 4 dernières secondes, sans
-					// date : 2027 s'ajoute au montage du teaser.
-					if (shotDuration == DURATION_TICKS && elapsed >= DURATION_TICKS - 80) {
-						Minecraft client = Minecraft.getInstance();
-						int tw = client.font.width(TITLE);
-						int sw = client.font.width(SUBTITLE);
+					// Image avant texte : seuls overlays du storyboard,
+					// éclipse dorée (plan 1), noir téléphone (plan 8),
+					// logo noir (plan 10). Aucune date : 2027 au montage.
+					int shot = effectiveShot();
+					Minecraft client = Minecraft.getInstance();
+					if (shot == 1) {
+						graphics.fill(0, 0, w, h, 0xFF000000);
+						double grow = Math.min(1.0, elapsed / 60.0);
+						int radius = (int) (Math.min(w, h) * 0.22 * grow) + 2;
+						for (int y = -radius; y <= radius; y++) {
+							int half = (int) Math.sqrt(
+									(double) radius * radius - (double) y * y);
+							int inner = Math.max(0, half - 3);
+							graphics.fill(w / 2 - half, h / 2 + y,
+									w / 2 - inner, h / 2 + y + 1, 0xFFE8C46A);
+							graphics.fill(w / 2 + inner, h / 2 + y,
+									w / 2 + half, h / 2 + y + 1, 0xFFE8C46A);
+						}
+					} else if (shot == 8) {
+						graphics.fill(0, 0, w, h, 0xFF000000);
+						Component phone = Component.literal(
+								"Ne te retourne pas");
+						graphics.text(client.font, phone,
+								(w - client.font.width(phone)) / 2,
+								h / 2, 0xFFD9E8F2, true);
+					} else if (shot == 10) {
+						graphics.fill(0, 0, w, h, 0xFF000000);
 						graphics.text(client.font, TITLE,
-								(w - tw) / 2, h - bar - 42, 0xFFE8C46A, true);
+								(w - client.font.width(TITLE)) / 2,
+								h / 2 - 14, 0xFFE8C46A, true);
 						graphics.text(client.font, SUBTITLE,
-								(w - sw) / 2, h - bar - 28, 0xFFD9E8F2, true);
+								(w - client.font.width(SUBTITLE)) / 2,
+								h / 2 + 2, 0xFFD9E8F2, true);
 					}
 				});
 	}
@@ -151,6 +184,7 @@ public final class CinematicCamera {
 		// Plan séparé (v0.10) : un seul plan à filmer.
 		shotOffset = 0;
 		shotDuration = DURATION_TICKS;
+		currentShot = payload.shot();
 		if (payload.shot() >= 1 && payload.shot() <= SHOTS.length) {
 			for (int i = 0; i < payload.shot() - 1; i++) {
 				shotOffset += SHOTS[i].ticks();
@@ -184,6 +218,22 @@ public final class CinematicCamera {
 		elapsed = 0;
 		shotOffset = 0;
 		shotDuration = DURATION_TICKS;
+		currentShot = 0;
+	}
+
+	/** Plan courant, séparé ou déduit de l'enchaînement. */
+	private static int effectiveShot() {
+		if (currentShot >= 1 && currentShot <= SHOTS.length) {
+			return currentShot;
+		}
+		int cursor = 0;
+		for (int i = 0; i < SHOTS.length; i++) {
+			cursor += SHOTS[i].ticks();
+			if (elapsed < cursor) {
+				return i + 1;
+			}
+		}
+		return SHOTS.length;
 	}
 
 	private static void tick(Minecraft client) {
@@ -255,9 +305,8 @@ public final class CinematicCamera {
 	}
 
 	private static boolean isOrbit(Shot shot) {
-		return shot.ticks() == 80 && shot.camFrom().x > 0
-				|| shot.ticks() == 60 && shot.camFrom().y > 10
-				|| shot.ticks() == 60 && shot.camFrom().x == 8;
+		// Seule la plongée tournante du plan 7 suit un arc.
+		return shot.camFrom().y > 10 && shot.camTo().y > 10;
 	}
 
 	/** Arc autour du point regardé : angle et rayon interpolés. */

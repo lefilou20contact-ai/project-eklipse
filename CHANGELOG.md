@@ -1,5 +1,19 @@
 # Changelog
 
+## v0.10.1 — Storyboard teaser validé intégré (27 décembre 2026)
+
+- Alexandre : « Valide ce storyboard, mets-le dans le mod »,
+  d'après NationsGlory Trailer Officiel et Esports World Cup
+  EWC26 Paris (style seulement, aucun asset repris).
+- Storyboard 80 s en 8 temps intégré : docs/TEASER-v0.10.md
+  remplacé, plans /eklipse plan 1-10 réalignés (éclipse dorée
+  overlay noir, grand plan Galerie, mannequin tête, Réserve,
+  climax contre-plongée, éclipse totale, téléphone noir
+  « Ne te retourne pas », respiration mannequins, logo noir),
+  voix minimales, titres système retirés, aucune date
+  incrustée (2027 au montage), chute « vous êtes en rayon ».
+- Versions resynchronisées 0.10.1. Aucune release GitHub.
+
 ## v0.10.0 — Retours IA appliqués (27 décembre 2026)
 
 - Alexandre : « Applique tout », après retours Perplexity, Kimi,

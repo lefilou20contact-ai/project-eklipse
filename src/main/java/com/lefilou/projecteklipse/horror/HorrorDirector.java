@@ -80,6 +80,7 @@ public final class HorrorDirector {
 		float originPitch;
 		int startTick;
 		int step;
+		int shot; // 0 enchaîné, 1-10 plan teaser séparé
 		List<com.lefilou.projecteklipse.entity.ClientPenguin> penguins = new ArrayList<>();
 	}
 
@@ -1372,6 +1373,7 @@ public final class HorrorDirector {
 		state.originPitch = player.getXRot();
 		state.startTick = tickCounter;
 		state.step = 99;
+		state.shot = shot;
 		CINEMATICS.put(player.getUUID(), state);
 		spawnCinematicPenguins(player, state);
 		if (ServerPlayNetworking.canSend(player, CinematicPayload.TYPE)) {
@@ -1379,18 +1381,41 @@ public final class HorrorDirector {
 					state.originPos.x, state.originPos.y, state.originPos.z,
 					state.originYaw, state.originPitch, shot));
 		}
-		String[] titles = {"[EKLIPSE] 0x0001 — OUVERT 24H/24",
-				"[EKLIPSE] 0x0002 — ILS VOUS REGARDENT",
-				"[EKLIPSE] 0x0003 — NE FIXEZ PAS LES CLIENTS",
-				"[EKLIPSE] 0x0004 — VOTRE NOM EST DEMANDÉ",
-				"[EKLIPSE] 0x0005 — LA RÉSERVE N'A PAS DE FOND",
-				"[EKLIPSE] 0x0006 — LE RESPONSABLE EST ARRIVÉ",
-				"[EKLIPSE] 0x0007 — ÉCLIPSE TOTALE",
-				"[EKLIPSE] 0x0008 — IL N'EST PLUS LÀ",
-				"[EKLIPSE] 0x0009 — VOUS N'ÊTES PAS UN CLIENT",
-				"[EKLIPSE] 0x0010 — VOUS ÊTES EN RAYON"};
-		player.sendSystemMessage(Component.literal("§8" + titles[shot - 1]
-				+ " §7(plan " + shot + "/10, /eklipse secours annule)"));
+		// Libellés de tournage seulement (chat, pas incrustés) :
+		// storyboard 80 s validé, image avant texte, voix minimales.
+		String[] labels = {
+				"plan 1/10 — noir, éclipse dorée (0:00-0:08), aucun texte",
+				"plan 2/10 — grand plan Galerie (0:08-0:18), voix : Nous sommes ouverts",
+				"plan 3/10 — rayons, mannequin tourne la tête (0:18-0:28)",
+				"plan 4/10 — Réserve, étiquette, plafonniers (0:28-0:40)",
+				"plan 5/10 — porte Réserve, travelling arrière (0:28-0:40)",
+				"plan 6/10 — climax contre-plongée (0:40-0:52), voix : Vous n'êtes pas un client",
+				"plan 7/10 — éclipse totale, clients avancent (0:40-0:52)",
+				"plan 8/10 — noir téléphone (0:52-1:02), Ne te retourne pas",
+				"plan 9/10 — respiration, mannequins tournent la tête (1:02-1:12)",
+				"plan 10/10 — logo noir (1:12-1:20), voix : …vous êtes en rayon, 2027 au montage"};
+		player.sendSystemMessage(Component.literal("§8[Teaser] §7"
+				+ labels[shot - 1] + " §8(/eklipse secours annule)"));
+		switch (shot) {
+			case 1 -> player.level().playSound(null, player.blockPosition(),
+					ModSounds.INTERCOM_CHIME, SoundSource.AMBIENT, 0.5f, 0.7f);
+			case 2 -> {
+				player.level().playSound(null, player.blockPosition(),
+						ModSounds.MUZAK_HUM, SoundSource.AMBIENT, 0.5f, 0.9f);
+				player.sendSystemMessage(Component.literal(
+						"§8[Interphone] §7Nous sommes ouverts."));
+			}
+			case 4, 5 -> player.level().playSound(null, player.blockPosition(),
+					ModSounds.FLUORESCENT_BUZZ, SoundSource.HOSTILE, 0.8f, 0.6f);
+			case 6 -> player.sendSystemMessage(Component.literal(
+					"§8[Interphone] §7Vous n'êtes pas un client."));
+			case 8 -> CompanionServer.emit("context",
+					"Ne te retourne pas");
+			case 10 -> player.level().playSound(null, player.blockPosition(),
+					ModSounds.INTERCOM_CHIME, SoundSource.HOSTILE, 0.9f, 0.6f);
+			default -> {
+			}
+		}
 		return true;
 	}
 
@@ -1430,13 +1455,26 @@ public final class HorrorDirector {
 				continue;
 			}
 			int elapsed = tickCounter - state.startTick;
-			if (state.step == 99 && elapsed >= 200) {
+			int[] planTicks = {70, 70, 60, 60, 50, 60, 60, 60, 60, 80};
+			if (state.step == 99 && state.shot >= 1 && state.shot <= 10
+					&& elapsed >= planTicks[state.shot - 1] + 10) {
 				CINEMATICS.remove(entry.getKey());
 				endCinematic(player, state, true);
 				continue;
 			}
-			for (var penguin : state.penguins) {
-				if (!penguin.isRemoved()) {
+			// Tête du mannequin (plan 3) et de tous (plan 9) :
+			// immobiles face ailleurs, puis rotation vers caméra.
+			for (int i = 0; i < state.penguins.size(); i++) {
+				var penguin = state.penguins.get(i);
+				if (penguin.isRemoved()) {
+					continue;
+				}
+				boolean holdHead = (state.shot == 3 && elapsed < 30
+						&& i == state.penguins.size() / 2)
+						|| (state.shot == 9 && elapsed < 40);
+				if (holdHead) {
+					penguin.setYHeadRot(state.originYaw + 90.0f);
+				} else {
 					penguin.lookAt(player, 30.0f, 30.0f);
 				}
 			}
@@ -1452,8 +1490,7 @@ public final class HorrorDirector {
 					if (elapsed >= 70) {
 						state.step = 1;
 						player.sendSystemMessage(Component.literal(
-								"§8[Interphone] §7La Galerie a ouvert près du spawn. "
-										+ "Impeccable. Éclairée. Ouverte 24h/24."));
+								"§8[Interphone] §7Nous sommes ouverts."));
 						player.level().playSound(null, player.blockPosition(),
 								ModSounds.MUZAK_HUM, SoundSource.AMBIENT, 0.5f, 0.9f);
 					}
@@ -1462,8 +1499,7 @@ public final class HorrorDirector {
 					if (elapsed >= 130) {
 						state.step = 2;
 						player.sendSystemMessage(Component.literal(
-								"§8[Interphone] §7Les clients sont entrés. "
-										+ "Mannequins en phase Claire. Observateurs ensuite."));
+								"§8[Teaser] §7Mannequins parfaits. Un tourne la tête."));
 						player.level().playSound(null, player.blockPosition(),
 								ModSounds.PENGUIN_MURMUR, SoundSource.HOSTILE, 0.9f, 0.7f);
 					}
@@ -1472,8 +1508,7 @@ public final class HorrorDirector {
 					if (elapsed >= 210) {
 						state.step = 3;
 						player.sendSystemMessage(Component.literal(
-								"§8[Notification] §7La Galerie t'a choisi. Ton jeu ne t'appartient plus. "
-										+ "Derrière la porte, la Réserve : cinq étiquettes, puis la caisse."));
+								"§8[Teaser] §7La Réserve. Les plafonniers meurent."));
 						glitchAllScreens(player, "NOTIFICATION — La Galerie t'a choisi.");
 					}
 				}
@@ -1483,8 +1518,7 @@ public final class HorrorDirector {
 						EclipseCycle.advance(player.level().getServer(),
 								"cinématique d'approche de la fin");
 						player.sendSystemMessage(Component.literal(
-								"§8[Interphone] §7L'éclipse avance. Elle approche. "
-										+ "Ton jeu ne t'appartient plus."));
+								"§8[Interphone] §7Vous n'êtes pas un client."));
 						CompanionServer.emit("vibrate",
 								"L'éclipse approche.");
 					}
@@ -1505,17 +1539,16 @@ public final class HorrorDirector {
 						state.step = 6;
 						discardCinematicPenguins(state);
 						player.sendSystemMessage(Component.literal(
-								"§8[Interphone] §7Le pingouin était au milieu. Il n'y est plus. "
-										+ "Ou il attend, juste hors champ."));
+								"§8[Teaser] §7Respiration. Les mannequins tournent la tête."));
 					}
 				}
 				case 6 -> {
 					if (elapsed >= 560) {
 						state.step = 7;
 						player.sendSystemMessage(Component.literal(
-								"§bPROJECT: EKLIPSE §7— l'éclipse approche."));
+								"§bPROJECT: EKLIPSE §7— vous êtes en rayon."));
 						CompanionServer.emit("message",
-								"PROJECT: EKLIPSE — l'éclipse approche.");
+								"Ne te retourne pas");
 					}
 				}
 				default -> {

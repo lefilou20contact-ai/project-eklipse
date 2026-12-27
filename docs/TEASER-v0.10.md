@@ -1,43 +1,76 @@
-# Teaser PROJECT: EKLIPSE — storyboard fusionné v0.10 (60–75 s)
+# Teaser PROJECT: EKLIPSE — storyboard validé 80 s (v0.10.1)
 
-Style seulement, aucun asset repris : trailers de serveurs Minecraft
-type NationsGlory, événements type Cité des Glaces 3 (TheGuill84),
-plans Paladium/NG. La vraie vidéo se monte hors jeu (DaVinci
-Resolve ou équivalent) : cuts sur les temps forts de la musique,
-ralentis/accélérés, voix interphone grave, titres système
-monospace, silence avant le logo. Aucune date incrustée dans le
-mod : « 2027 » s'ajoute au montage, à la fin.
+Validé par Alexandre le 27 décembre 2026 : « Valide ce
+storyboard, mets-le dans le mod », d'après ses deux exemples
+regardés le même jour (style seulement, aucun asset repris) :
 
-## Mise en scène par plan
+1. NationsGlory — Trailer Officiel (YouTube, 2 min 03) :
+   ouverture planète/éclipse, grands plans shaders bandes
+   cinéma sans HUD, montée en échelle, climax sombre
+   rouge/cyan en contre-plongées, fondu noir, respiration
+   paisible, logo seul sur fond noir, aucun titre explicatif.
+2. Esports World Cup EWC26 Paris (Facebook, 1 min 26) : CGI
+   sombre noir/bronze/or, statues héroïques, matière abstraite,
+   montée vers révélation géante, carton final logo + dates,
+   aucun titre intermédiaire.
 
-`/eklipse plan <1-10>` joue un seul plan caméra détachée à filmer
-dans la Galerie (espace libre devant le joueur), pingouins statues
-en arc, HUD masqué, letterbox. `/eklipse cinematique` enchaîne
-les 10 plans (32 s de matière). `/eklipse secours` annule.
+Ce qu'on reprend : image avant texte, presque aucun titre
+pendant le trailer, noir/or éclipse, contrastes forts,
+contre-plongées qui rendent le pingouin imposant, montée en
+échelle d'un lieu parfait à un monde contaminé, respiration
+avant logo, carton final noir. Durée cible 80 s, version
+courte 30 s ensuite. La vraie vidéo se monte hors jeu
+(DaVinci Resolve ou équivalent) : cuts sur les temps forts,
+ralentis réservés mannequin/étiquette/téléphone, aucune date
+incrustée dans le mod, « 2027 » ajouté au montage seulement.
 
-| Plan | Image | Son / titre |
-|---|---|---|
-| 1 | Plongée aérienne vers la Galerie parfaite | Musique d'ascenseur, voix : « Nous sommes ouverts. » Titre `[EKLIPSE] 0x0001 — OUVERT 24H/24` |
-| 2 | Travelling ras du sol, mannequins en vitrine, un tourne la tête au ralenti (montage) | Clochette. `[EKLIPSE] 0x0002 — ILS VOUS REGARDENT` |
-| 3 | Orbite 180° joueur + clients figés | Percussions basses. `0x0003 — NE FIXEZ PAS LES CLIENTS` |
-| 4 | Push-in lent, FOV qui se resserre | Interphone : « [pseudo] est attendu à la caisse. » `0x0004 — VOTRE NOM EST DEMANDÉ` |
-| 5 | Travelling arrière rapide, porte de la Réserve | Souffle, néons. `0x0005 — LA RÉSERVE N'A PAS DE FOND` |
-| 6 | Contre-plongée pingouin central, dolly-zoom | Silence bref, murmure. `0x0006 — LE RESPONSABLE EST ARRIVÉ` |
-| 7 | Plongée tournante, éclipse totale, plafonniers qui meurent (montage) | Montée musicale. `0x0007 — ÉCLIPSE TOTALE` |
-| 8 | Orbite basse dans le noir, clients partis | Noir, bip interphone. `0x0008 — IL N'EST PLUS LÀ` |
-| 9 | Travelling avant dans le vide, téléphone réel qui vibre sur une table (plan réel au montage) | Vibration seule, silence. `0x0009 — VOUS N'ÊTES PAS UN CLIENT` |
-| 10 | Pull-back logo, glitch RGB, dernière image page d'accueil du mod | Coup de basse, carillon déformé, voix : « …vous êtes en rayon. » Logo PROJECT: EKLIPSE, puis « 2027 » au montage |
+## Storyboard 80 secondes, 8 temps, 10 plans à filmer
 
-## Montage
+`/eklipse plan <1-10>` joue un seul plan caméra détachée à
+filmer dans la Galerie (espace libre devant le joueur),
+pingouins statues en arc, HUD masqué, letterbox, libellé de
+tournage en chat (pas incrusté). `/eklipse cinematique`
+enchaîne les 10 plans (32 s de matière). `/eklipse secours`
+annule. Aucun bloc détruit, inventaire jamais touché, retour
+exact à l'origine, cooldown 5 min pour l'enchaîné.
 
-- Cuts exactement sur les kicks, ralenti au premier temps d'une
-  nouvelle phrase musicale, accélérations avant le plan 7.
-- Voix unique d'interphone, publicitaire puis glaçante, même texte
-  lu de deux façons.
-- Drone basse qui monte, silences abrupts avant les chocs,
-  sub-bass discret sous le teaser.
-- Version courte 20–30 s pour Shorts : plans 1, 4, 6, 9, 10.
-- Avertissement photosensibilité si flashs au montage, jamais
-  plus de 3 flashs par seconde.
+| Plan | Temps montage | Image | Son / voix |
+|---|---|---|---|
+| 1 | 0:00-0:08 | Noir, éclipse dorée qui se forme lentement (overlay client), push très lent | Basse profonde au montage, clochette lointaine, aucun texte |
+| 2 | 0:08-0:18 | Grand plan aérien shaders, travelling lent vers la Galerie impeccable | Musique d'ascenseur propre, voix interphone chaleureuse : « Nous sommes ouverts. » |
+| 3 | 0:18-0:28 | Travelling rayons ras du sol, mannequins parfaits, le central tourne la tête vers la caméra à mi-plan (ralenti au montage) | Musique qui ralentit, fausse note |
+| 4 | 0:28-0:40 | Réserve : push-in lent allées froides, étiquette au ralenti au montage, plafonniers qui meurent | Néons, percussions qui montent |
+| 5 | 0:28-0:40 | Coupe nette, travelling arrière rapide porte de la Réserve, plans de plus en plus courts | Souffle, néons |
+| 6 | 0:40-0:52 | Climax sombre rouge/cyan : contre-plongée pingouin central, dolly-zoom | Voix : « Vous n'êtes pas un client. » |
+| 7 | 0:40-0:52 | Plongée tournante éclipse totale, clients qui avancent, village désert à filmer en conditions réelles si possible | Montée musicale |
+| 8 | 0:52-1:02 | Noir presque total (overlay client), vrai téléphone qui vibre sur une table au montage, écran « Ne te retourne pas », compagnon émis si connecté | Silence, vibration seule, bip interphone |
+| 9 | 1:02-1:12 | Respiration trompeuse : travelling avant Galerie paisible, puis tous les mannequins tournent la tête d'un cran vers la caméra | Calme, puis silence |
+| 10 | 1:12-1:20 | Noir, logo PROJECT: EKLIPSE doré (overlay client), glitch léger au montage | Carillon distordu, voix : « …vous êtes en rayon. » Puis « 2027 » au montage seulement |
+
+## Comment filmer
+
+1. Dans la Galerie, espace libre devant toi, shaders si ton PC
+   suit pour les plans 2 et 7, sinon plans tels quels.
+2. `/eklipse plan 1` à `/eklipse plan 10`, une prise par plan,
+   enregistre l'écran, `/eklipse secours` si une prise rate.
+3. Plan 8 : filme aussi un vrai téléphone sur une table qui
+   vibre, écran « Ne te retourne pas », c'est le plan réel du
+   montage ; l'overlay noir en jeu sert de matière de secours.
+4. Monte dans DaVinci Resolve : 80 s, cuts sur les kicks,
+   aucun titre intermédiaire sauf téléphone et logo final,
+   bandes cinéma, aucun HUD, « 2027 » à la fin seulement.
+5. Version courte 30 s ensuite : plans 1, 3, 6, 8, 10.
+
+## Garde-fous
+
+Flashs/screamer désactivables et désactivés par défaut en
+test, aucun flash rapide dans les plans, jamais plus de
+3 flashs par seconde au montage, avertissement
+photosensibilité si flashs ajoutés. Petit PC : plans courts,
+aucun bloc touché. Horizon : limite wasm honnête, pas de
+caméra détachée, d'overlay ni de plans séparés, seuls les
+textes/sons de la cinématique enchaînée existent là-bas ;
+les vrais plans sont Fabric uniquement.
 
 « La Galerie n'est pas hantée. Elle est occupée. »
+« Vous n'êtes pas un client… vous êtes en rayon. »

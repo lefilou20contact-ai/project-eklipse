@@ -430,6 +430,14 @@ check("teaser par plans", "startPlan" in _director
       and 'literal("plan")' in cmds_fab
       and (ROOT / "docs/TEASER-v0.10.md").exists()
       and "vous êtes en rayon" in read("docs/TEASER-v0.10.md"))
+check("storyboard 80 s validé intégré",
+      "storyboard validé 80 s" in read("docs/TEASER-v0.10.md")
+      and "Ne te retourne pas" in _director
+      and "Nous sommes ouverts" in _director
+      and "effectiveShot" in read(
+          "src/client/java/com/lefilou/projecteklipse/client/CinematicCamera.java")
+      and "0x0001" not in _director
+      and "v0.10.1" in read("CHANGELOG.md"))
 check("v0.10 documentée", (ROOT / "docs/V0.10-RETOURS-IA.md").exists()
       and "v0.10.0" in read("CHANGELOG.md"))
 check("flashs compagnon bornés", "},110);" not in read(

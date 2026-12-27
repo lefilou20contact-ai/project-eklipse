@@ -109,13 +109,13 @@ Protocole : [docs/PROTOCOLE-COMPAGNONS.md](docs/PROTOCOLE-COMPAGNONS.md)
 | `/eklipse magasin` | Coordonnées de la Galerie Éclipse |
 | `/eklipse phase` | Phase d'éclipse actuelle et temps restant |
 | `/eklipse carte` | Reçois une carte de fidélité (clic droit : phase + étiquettes) |
-| `/eklipse cinematique` | Cinématique teaser, vrais plans caméra style trailer Paladium/NG (admin, 32 s, annulable) |
+| `/eklipse cinematique` | Cinématique teaser, 10 plans storyboard 80 s validé NationsGlory/EWC26 style (admin, 32 s de matière, annulable) |
 | `/eklipse plan <1-10>` | Un seul plan teaser à filmer, montage vidéo ensuite (admin) |
 | `/eklipse fauxcrash oui/non` | Faux crash propre, pseudo en jeu uniquement (désactivé par défaut, test) |
 | `/eklipse evenement clientzero\|fauxcrash` | Forcer Client Zéro / faux crash pour tester (admin) |
 | `/eklipse secours` | Annule la cinématique / sort de la poche après 3 min |
 
-## Cinématique teaser — vrais plans caméra (v0.9.0, plans séparés v0.10.0)
+## Cinématique teaser — vrais plans caméra (v0.9.0, plans séparés v0.10.0, storyboard 80 s validé v0.10.1)
 
 Demandée par Alexandre le 26 décembre 2026, précisée le même jour :
 « L'approche de la fin pardon du mod pour la vidéo », puis
@@ -259,6 +259,6 @@ Mémoire du jeu, Client Zéro, village pré-chaos, menu qui se
 souvient/ment, faux crash propre, rapports/journal mutant dans le
 dossier dédié avec consentement, téléphone contextuel/différé,
 teaser par plans. Détail fait/partiel/impossible :
-docs/V0.10-RETOURS-IA.md. Storyboard teaser 60-75 s :
+docs/V0.10-RETOURS-IA.md. Storyboard teaser 80 s validé le 27 décembre :
 docs/TEASER-v0.10.md. « La Galerie n'est pas hantée. Elle est
 occupée. »
